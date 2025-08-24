@@ -125,15 +125,19 @@ export class BlogPostsAdmin {
       // Calculate read time
       postData.read_time = calculateReadTime(postData.content)
       
-      // Add timestamps
+      // Clean data - remove undefined fields and add timestamps
+      const cleanedData = Object.fromEntries(
+        Object.entries(postData).filter(([key, value]) => value !== undefined)
+      )
+      
       const postWithTimestamps = {
-        ...postData,
+        ...cleanedData,
         view_count: 0,
         like_count: 0,
         comment_count: 0,
         created_at: serverTimestamp(),
         updated_at: serverTimestamp(),
-        published_at: postData.published ? serverTimestamp() : null
+        published_at: cleanedData.published ? serverTimestamp() : null
       }
       
       const docRef = await addDoc(postsRef, postWithTimestamps)
@@ -219,37 +223,14 @@ export class BlogPostsAdmin {
   static async getAllPosts(): Promise<BlogPost[]> {
     try {
       const postsRef = collection(db, 'blog_posts')
-      // First try to get published posts sorted by published_at
-      const publishedQuery = query(
-        postsRef, 
-        where('published', '==', true),
-        orderBy('published_at', 'desc')
-      )
+      // Simple query without compound indexes to avoid index requirement
+      const q = query(postsRef, orderBy('created_at', 'desc'))
+      const querySnapshot = await getDocs(q)
       
-      // Then get unpublished posts sorted by created_at
-      const unpublishedQuery = query(
-        postsRef,
-        where('published', '==', false),
-        orderBy('created_at', 'desc')
-      )
-      
-      const [publishedSnapshot, unpublishedSnapshot] = await Promise.all([
-        getDocs(publishedQuery),
-        getDocs(unpublishedQuery)
-      ])
-      
-      const publishedPosts = publishedSnapshot.docs.map(doc => ({
+      return querySnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as BlogPost[]
-      
-      const unpublishedPosts = unpublishedSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as BlogPost[]
-      
-      // Return published posts first, then unpublished
-      return [...publishedPosts, ...unpublishedPosts]
     } catch (error) {
       console.error('Error getting posts:', error)
       return []
@@ -259,12 +240,11 @@ export class BlogPostsAdmin {
   static async getPostsByCategory(category: string): Promise<BlogPost[]> {
     try {
       const postsRef = collection(db, 'blog_posts')
-      // Get published posts in this category sorted by published_at
+      // Simple query to avoid compound index requirement
       const q = query(
         postsRef, 
         where('category', '==', category),
-        where('published', '==', true),
-        orderBy('published_at', 'desc')
+        orderBy('created_at', 'desc')
       )
       const querySnapshot = await getDocs(q)
       

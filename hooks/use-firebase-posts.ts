@@ -44,6 +44,19 @@ export function useFirebasePosts(options: UseFirebasePostsOptions = {}): UseFire
         allPosts = allPosts.filter(post => post.featured === options.featured)
       }
 
+      // Sort by published_at for published posts, created_at for others
+      allPosts.sort((a, b) => {
+        const aTime = a.published && a.published_at ? 
+          (a.published_at.seconds || new Date(a.published_at).getTime() / 1000) : 
+          (a.created_at?.seconds || new Date(a.created_at || 0).getTime() / 1000)
+        
+        const bTime = b.published && b.published_at ? 
+          (b.published_at.seconds || new Date(b.published_at).getTime() / 1000) : 
+          (b.created_at?.seconds || new Date(b.created_at || 0).getTime() / 1000)
+        
+        return bTime - aTime // Newest first
+      })
+
       // Apply limit
       if (options.limit && options.limit > 0) {
         allPosts = allPosts.slice(0, options.limit)
