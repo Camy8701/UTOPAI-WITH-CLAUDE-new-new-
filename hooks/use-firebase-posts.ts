@@ -44,15 +44,28 @@ export function useFirebasePosts(options: UseFirebasePostsOptions = {}): UseFire
         allPosts = allPosts.filter(post => post.featured === options.featured)
       }
 
+      console.log('Firebase posts fetched:', allPosts.length, 'posts')
+      console.log('Sample post:', allPosts[0])
+
       // Sort by published_at for published posts, created_at for others
       allPosts.sort((a, b) => {
-        const aTime = a.published && a.published_at ? 
-          (a.published_at.seconds || new Date(a.published_at).getTime() / 1000) : 
-          (a.created_at?.seconds || new Date(a.created_at || 0).getTime() / 1000)
+        let aTime, bTime
         
-        const bTime = b.published && b.published_at ? 
-          (b.published_at.seconds || new Date(b.published_at).getTime() / 1000) : 
-          (b.created_at?.seconds || new Date(b.created_at || 0).getTime() / 1000)
+        try {
+          aTime = a.published && a.published_at ? 
+            (a.published_at?.seconds || new Date(a.published_at).getTime() / 1000) : 
+            (a.created_at?.seconds || new Date(a.created_at || 0).getTime() / 1000)
+        } catch {
+          aTime = 0
+        }
+        
+        try {
+          bTime = b.published && b.published_at ? 
+            (b.published_at?.seconds || new Date(b.published_at).getTime() / 1000) : 
+            (b.created_at?.seconds || new Date(b.created_at || 0).getTime() / 1000)
+        } catch {
+          bTime = 0
+        }
         
         return bTime - aTime // Newest first
       })

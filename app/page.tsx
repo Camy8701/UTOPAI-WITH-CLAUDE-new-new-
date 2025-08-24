@@ -50,9 +50,8 @@ export default function Page() {
   const { user } = useFirebaseAuth()
   const [mounted, setMounted] = useState(false)
   
-  // Fetch real posts from Firebase database - get featured stories
+  // Fetch real posts from Firebase database - get ALL published stories
   const { posts: featuredStories, loading: storiesLoading } = useFirebasePosts({ 
-    featured: true, 
     published: true,
     limit: 10 
   })
@@ -434,7 +433,10 @@ THE END`
                 {(() => {
                   let displayedStories = [];
                   
+                  console.log('Stories loading:', storiesLoading, 'Featured stories count:', featuredStories.length);
+                  
                   if (!storiesLoading && featuredStories.length > 0) {
+                    console.log('Using Firebase stories:', featuredStories);
                     // Use real stories from database, limit to 6
                     displayedStories = featuredStories.slice(0, 6);
                     
@@ -442,8 +444,10 @@ THE END`
                     if (displayedStories.length < 6) {
                       const needed = 6 - displayedStories.length;
                       displayedStories = [...displayedStories, ...featuredCollections.slice(0, needed)];
+                      console.log('Combined with static stories. Total:', displayedStories.length);
                     }
                   } else {
+                    console.log('Using static stories only');
                     // Loading or no database stories, use static stories
                     displayedStories = featuredCollections.slice(0, 6);
                   }

@@ -89,10 +89,18 @@ export default function AdminPage() {
       // Get user count from Firebase Auth (approximate)
       let userCount = 0
       try {
-        const usersSnapshot = await getCountFromServer(collection(db, 'users'))
-        userCount = usersSnapshot.data().count
+        // Try to get saved posts to estimate user activity
+        const savedPostsSnapshot = await getCountFromServer(collection(db, 'saved_posts'))
+        userCount = savedPostsSnapshot.data().count
       } catch (error) {
-        console.log('Users collection not found, using default')
+        console.log('Saved posts collection not found, using default')
+        // Fallback: estimate based on comments
+        try {
+          const uniqueCommenters = new Set(comments.map(c => c.user_id)).size
+          userCount = Math.max(uniqueCommenters, 1) // At least 1 user (admin)
+        } catch {
+          userCount = 1 // Default to 1 (admin user)
+        }
       }
 
       // Calculate stats
