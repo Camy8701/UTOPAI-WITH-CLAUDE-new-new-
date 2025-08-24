@@ -168,7 +168,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, (keyof AdminPermissions)[]> = {
 
 // Admin credentials with the specified email
 const ADMIN_CREDENTIALS = {
-  "panappworld@gmail.com": {
+  "utopaiblog@gmail.com": {
     password: "Admin123!",
     role: "super_admin" as AdminRole,
     name: "Super Admin",
