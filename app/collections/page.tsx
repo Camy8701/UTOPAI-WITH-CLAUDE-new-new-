@@ -9,6 +9,7 @@ import { StoryActionButtons } from "@/components/story-action-buttons"
 import PremiumCard from "@/components/premium-card"
 import { useFirebaseAuth } from "@/components/firebase-auth-provider"
 import { useBlogPosts } from "@/hooks/use-blog-posts"
+import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 import { useState, useEffect } from "react"
 
 // Use the same featured collections data as homepage
@@ -103,9 +104,10 @@ export default function CollectionsPage() {
   const [selectedCategory, setSelectedCategory] = useState('All Collections')
   const [shareModalOpen, setShareModalOpen] = useState(false)
   
-  // Fetch real posts from database
-  const { posts: allStories, loading: storiesLoading } = useBlogPosts({ 
+  // Fetch real posts from Firebase database
+  const { posts: allStories, loading: storiesLoading } = useFirebasePosts({ 
     featured: true,
+    published: true,
     limit: 50 // Get more stories for the collection page
   })
 

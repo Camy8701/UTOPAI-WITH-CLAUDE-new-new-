@@ -8,6 +8,7 @@ import { Share2, ArrowRight, MessageCircle } from "lucide-react"
 import { StoryActionButtons } from "@/components/story-action-buttons"
 import { useFirebaseAuth } from "@/components/firebase-auth-provider"
 import { useBlogPosts } from "@/hooks/use-blog-posts"
+import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 import Header from "@/components/header"
 import SectionNavigation from "@/components/section-navigation"
 import HeroSection from "@/components/hero-section"
@@ -49,9 +50,10 @@ export default function Page() {
   const { user } = useFirebaseAuth()
   const [mounted, setMounted] = useState(false)
   
-  // Fetch real posts from database - get more stories to ensure we have enough
-  const { posts: featuredStories, loading: storiesLoading } = useBlogPosts({ 
+  // Fetch real posts from Firebase database - get featured stories
+  const { posts: featuredStories, loading: storiesLoading } = useFirebasePosts({ 
     featured: true, 
+    published: true,
     limit: 10 
   })
   const { posts: aiTools, loading: toolsLoading } = useBlogPosts({ 
@@ -216,7 +218,7 @@ THE END`
   const featuredCollections: StoryContent[] = [
     {
       title: "NEURALINK 15MIN",
-      image: "/images/neuralink-story.webp",
+      image: "/images/neuralink-story.png",
       hasStory: true,
       date: "December 20, 2024",
       description: "Elena Marole navigates a dystopian Europe in 2035 where Neuralink technology controls society.",

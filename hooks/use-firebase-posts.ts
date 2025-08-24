@@ -1,0 +1,72 @@
+import { useState, useEffect } from 'react'
+import { BlogPostsAdmin } from '@/lib/firebase-admin'
+import type { BlogPost } from '@/lib/firebase-admin'
+
+interface UseFirebasePostsOptions {
+  featured?: boolean
+  category?: string
+  published?: boolean
+  limit?: number
+}
+
+interface UseFirebasePostsReturn {
+  posts: BlogPost[]
+  loading: boolean
+  error: string | null
+  refetch: () => Promise<void>
+}
+
+export function useFirebasePosts(options: UseFirebasePostsOptions = {}): UseFirebasePostsReturn {
+  const [posts, setPosts] = useState<BlogPost[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchPosts = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+
+      let allPosts: BlogPost[] = []
+
+      if (options.category) {
+        allPosts = await BlogPostsAdmin.getPostsByCategory(options.category)
+      } else {
+        allPosts = await BlogPostsAdmin.getAllPosts()
+      }
+
+      // Filter by published status (default to published only)
+      if (options.published !== false) {
+        allPosts = allPosts.filter(post => post.published === true)
+      }
+
+      // Filter by featured status
+      if (options.featured !== undefined) {
+        allPosts = allPosts.filter(post => post.featured === options.featured)
+      }
+
+      // Apply limit
+      if (options.limit && options.limit > 0) {
+        allPosts = allPosts.slice(0, options.limit)
+      }
+
+      setPosts(allPosts)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch posts')
+      console.error('Error fetching Firebase posts:', err)
+      setPosts([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchPosts()
+  }, [options.featured, options.category, options.published, options.limit])
+
+  return {
+    posts,
+    loading,
+    error,
+    refetch: fetchPosts
+  }
+}
