@@ -33,7 +33,9 @@ export default function ShareModal({ isOpen, onClose, title, url, description }:
   }
 
   const handleShare = (platform: keyof typeof shareLinks) => {
-    window.open(shareLinks[platform], "_blank", "width=600,height=400")
+    if (typeof window !== 'undefined') {
+      window.open(shareLinks[platform], "_blank", "width=600,height=400")
+    }
   }
 
   return (

@@ -201,9 +201,10 @@ THE END`
   }
 
   const handleShare = (title: string, description: string) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'
     setShareContent({
       title,
-      url: `${window.location.origin}/stories/${title.toLowerCase().replace(/\s+/g, "-")}`,
+      url: `${origin}/stories/${title.toLowerCase().replace(/\s+/g, "-")}`,
       description,
     })
     setShareModalOpen(true)
@@ -371,7 +372,11 @@ THE END`
                 whileHover={{ scale: 1.05, y: -2, boxShadow: "0 20px 40px rgba(59, 130, 246, 0.4)" }}
                 whileTap={{ scale: 0.95 }}
                 transition={{ duration: 0.2 }}
-                onClick={() => window.open('/stories/neuralink-15min-elena-marole', '_blank')}
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.open('/stories/neuralink-15min-elena-marole', '_blank')
+                  }
+                }}
               >
                 Read
               </motion.button>
@@ -463,11 +468,19 @@ THE END`
                       <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-2">
-                            <span>{post.created_at ? new Date(post.created_at).toLocaleDateString() : post.date}</span>
+                            <span>📅 {post.published_at ? new Date(post.published_at.seconds * 1000).toLocaleDateString('en-US', { 
+                              year: 'numeric', 
+                              month: 'short', 
+                              day: 'numeric' 
+                            }) : post.created_at ? new Date(post.created_at).toLocaleDateString('en-US', { 
+                              year: 'numeric', 
+                              month: 'short', 
+                              day: 'numeric' 
+                            }) : post.date}</span>
                             {(post.read_time || post.hasStory) && (
                               <>
                                 <span>•</span>
-                                <span>{post.read_time || '15 min read'}</span>
+                                <span>⏱️ {post.read_time || '15'} min read</span>
                               </>
                             )}
                           </div>
@@ -479,7 +492,7 @@ THE END`
                           </p>
                           
                           {/* Stats */}
-                          {post.comment_count > 0 && (
+                          {(post.comment_count && post.comment_count > 0) && (
                             <div className="flex items-center gap-4 mt-3 text-sm text-gray-500 dark:text-gray-400">
                               <span>💬 {post.comment_count} comment{post.comment_count === 1 ? '' : 's'}</span>
                             </div>
@@ -494,9 +507,9 @@ THE END`
                             transition={{ duration: 0.2 }}
                             onClick={() => {
                               // Navigate to post or open modal - handle both database posts and static content
-                              if (post.slug) {
+                              if (post.slug && typeof window !== 'undefined') {
                                 window.open(`/stories/${post.slug}`, '_blank')
-                              } else if (post.title === "NEURALINK 15MIN") {
+                              } else if (post.title === "NEURALINK 15MIN" && typeof window !== 'undefined') {
                                 window.open('/stories/neuralink-15min-elena-marole', '_blank')
                               } else {
                                 // For static content, show modal or create dynamic story page
@@ -642,18 +655,20 @@ THE END`
                           <button
                             className="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex-1"
                             onClick={() => {
-                              if (i === 0) {
-                                window.open("https://replit.com/refer/panappworld", "_blank")
-                              } else if (i === 1) {
-                                window.open("https://chat.openai.com", "_blank")
-                              } else if (i === 2) {
-                                window.open("https://midjourney.com", "_blank")
-                              } else if (i === 3) {
-                                window.open("https://github.com/features/copilot", "_blank")
-                              } else if (i === 4) {
-                                window.open("https://openai.com/dall-e-2", "_blank")
-                              } else if (i === 5) {
-                                window.open("https://synthesia.io", "_blank")
+                              if (typeof window !== 'undefined') {
+                                if (i === 0) {
+                                  window.open("https://replit.com/refer/panappworld", "_blank")
+                                } else if (i === 1) {
+                                  window.open("https://chat.openai.com", "_blank")
+                                } else if (i === 2) {
+                                  window.open("https://midjourney.com", "_blank")
+                                } else if (i === 3) {
+                                  window.open("https://github.com/features/copilot", "_blank")
+                                } else if (i === 4) {
+                                  window.open("https://openai.com/dall-e-2", "_blank")
+                                } else if (i === 5) {
+                                  window.open("https://synthesia.io", "_blank")
+                                }
                               }
                             }}
                           >
@@ -667,7 +682,7 @@ THE END`
                               } else {
                                 // Create a simple info display instead of alert
                                 const toolInfo = `${tool.title}\n\n${tool.description}\n\nFeatures:\n${tool.features.join("\n• ")}`
-                                if (confirm(`${toolInfo}\n\nWould you like to visit their website?`)) {
+                                if (confirm(`${toolInfo}\n\nWould you like to visit their website?`) && typeof window !== 'undefined') {
                                   if (i === 1) window.open("https://chat.openai.com", "_blank")
                                   else if (i === 2) window.open("https://midjourney.com", "_blank")
                                   else if (i === 3) window.open("https://github.com/features/copilot", "_blank")
@@ -756,7 +771,7 @@ THE END`
                         <div className="bg-purple-500 text-white rounded-full px-3 py-1 text-xs font-semibold">
                           {article.category}
                         </div>
-                        <div className="text-white text-xs bg-black/50 rounded-full px-2 py-1">{article.date}</div>
+                        <div className="text-white text-xs bg-black/50 rounded-full px-2 py-1">📅 {article.date}</div>
                       </div>
                     </div>
                     <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
@@ -873,7 +888,11 @@ THE END`
                   whileHover={{ scale: 1.05, y: -5, boxShadow: "0 20px 40px rgba(34, 197, 94, 0.3)" }}
                   whileTap={{ scale: 0.95 }}
                   transition={{ duration: 0.2 }}
-                  onClick={() => window.open("https://ko-fi.com/utopai", "_blank")}
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.open("https://ko-fi.com/utopai", "_blank")
+                    }
+                  }}
                 >
                   <div className="text-4xl mb-4">☕</div>
                   <h3 className="text-xl font-bold mb-2">Support Us</h3>
@@ -886,7 +905,11 @@ THE END`
                   whileHover={{ scale: 1.05, y: -5, boxShadow: "0 20px 40px rgba(239, 68, 68, 0.3)" }}
                   whileTap={{ scale: 0.95 }}
                   transition={{ duration: 0.2 }}
-                  onClick={() => window.open("https://www.youtube.com/channel/UC6D5mUGNBRB80j_5A-QkazA", "_blank")}
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.open("https://www.youtube.com/channel/UC6D5mUGNBRB80j_5A-QkazA", "_blank")
+                    }
+                  }}
                 >
                   <div className="text-4xl mb-4">📺</div>
                   <h3 className="text-xl font-bold mb-2">YouTube</h3>

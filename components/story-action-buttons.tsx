@@ -8,6 +8,7 @@ import { LikeButton } from './like-button'
 import { toggleSavePost, checkPostSaved } from '@/lib/firebase-saves'
 import { sharePost } from '@/lib/share-utils'
 import { SocialShareModal } from './social-share-modal'
+import { InlineCommentBox } from './inline-comment-box'
 
 interface StoryActionButtonsProps {
   postId: string
@@ -38,6 +39,7 @@ export function StoryActionButtons({
   const [isSaved, setIsSaved] = useState(false)
   const [saveLoading, setSaveLoading] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
+  const [showCommentBox, setShowCommentBox] = useState(false)
 
   // Check if post is saved when user changes
   useEffect(() => {
@@ -49,11 +51,7 @@ export function StoryActionButtons({
   }, [user, postId])
 
   const handleComment = () => {
-    if (slug && typeof window !== 'undefined') {
-      window.open(`/stories/${slug}#comments`, '_blank')
-    } else {
-      alert('Comments not available for this story')
-    }
+    setShowCommentBox(true)
   }
 
   const handleShare = () => {
@@ -149,8 +147,16 @@ export function StoryActionButtons({
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
         title={title}
-        url={slug ? `${window.location.origin}/stories/${slug}` : window.location.href}
+        url={slug ? `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/stories/${slug}` : typeof window !== 'undefined' ? window.location.href : 'https://utopai.blog'}
         description={description}
+      />
+
+      {/* Inline Comment Box */}
+      <InlineCommentBox
+        isOpen={showCommentBox}
+        onClose={() => setShowCommentBox(false)}
+        postId={postId}
+        title={title}
       />
     </div>
   )

@@ -50,7 +50,7 @@ export function ProfileButtonMonitor({ onFailureDetected }: ProfileButtonMonitor
   useEffect(() => {
     const checkForNavigationFailure = () => {
       // If we're still on the same page after a click attempt, something went wrong
-      if (clickAttempts > 0 && window.location.pathname !== '/dashboard') {
+      if (clickAttempts > 0 && typeof window !== 'undefined' && window.location.pathname !== '/dashboard') {
         const timeSinceClick = Date.now() - lastClickTime
         if (timeSinceClick > 2000) { // 2 seconds should be enough for navigation
           console.warn('🚨 Navigation to dashboard failed, triggering backup')

@@ -132,7 +132,8 @@ export class BlogPostsAdmin {
         like_count: 0,
         comment_count: 0,
         created_at: serverTimestamp(),
-        updated_at: serverTimestamp()
+        updated_at: serverTimestamp(),
+        published_at: postData.published ? serverTimestamp() : null
       }
       
       const docRef = await addDoc(postsRef, postWithTimestamps)
@@ -160,6 +161,16 @@ export class BlogPostsAdmin {
       
       // Update timestamp
       updates.updated_at = serverTimestamp()
+      
+      // Set published_at if post is being published
+      if (updates.published === true) {
+        const currentPost = await getDoc(postRef)
+        if (currentPost.exists() && !currentPost.data().published_at) {
+          updates.published_at = serverTimestamp()
+        }
+      } else if (updates.published === false) {
+        updates.published_at = null
+      }
       
       await updateDoc(postRef, updates)
       console.log('Post updated:', postId)
@@ -208,13 +219,37 @@ export class BlogPostsAdmin {
   static async getAllPosts(): Promise<BlogPost[]> {
     try {
       const postsRef = collection(db, 'blog_posts')
-      const q = query(postsRef, orderBy('created_at', 'desc'))
-      const querySnapshot = await getDocs(q)
+      // First try to get published posts sorted by published_at
+      const publishedQuery = query(
+        postsRef, 
+        where('published', '==', true),
+        orderBy('published_at', 'desc')
+      )
       
-      return querySnapshot.docs.map(doc => ({
+      // Then get unpublished posts sorted by created_at
+      const unpublishedQuery = query(
+        postsRef,
+        where('published', '==', false),
+        orderBy('created_at', 'desc')
+      )
+      
+      const [publishedSnapshot, unpublishedSnapshot] = await Promise.all([
+        getDocs(publishedQuery),
+        getDocs(unpublishedQuery)
+      ])
+      
+      const publishedPosts = publishedSnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as BlogPost[]
+      
+      const unpublishedPosts = unpublishedSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as BlogPost[]
+      
+      // Return published posts first, then unpublished
+      return [...publishedPosts, ...unpublishedPosts]
     } catch (error) {
       console.error('Error getting posts:', error)
       return []
@@ -224,10 +259,12 @@ export class BlogPostsAdmin {
   static async getPostsByCategory(category: string): Promise<BlogPost[]> {
     try {
       const postsRef = collection(db, 'blog_posts')
+      // Get published posts in this category sorted by published_at
       const q = query(
         postsRef, 
         where('category', '==', category),
-        orderBy('created_at', 'desc')
+        where('published', '==', true),
+        orderBy('published_at', 'desc')
       )
       const querySnapshot = await getDocs(q)
       

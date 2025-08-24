@@ -69,7 +69,9 @@ export default function InteractiveStoryCarousel({
   const handleRead = (story: StoryImage, e: React.MouseEvent) => {
     e.stopPropagation()
     // Open story in new tab or modal
-    window.open(`/stories/${story.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank')
+    if (typeof window !== 'undefined') {
+      window.open(`/stories/${story.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank')
+    }
   }
 
   const handleListen = (story: StoryImage, e: React.MouseEvent) => {
@@ -240,7 +242,9 @@ export default function InteractiveStoryCarousel({
                         whileTap={{ scale: 0.95 }}
                         onClick={(e) => {
                           e.stopPropagation()
-                          window.open(`/stories/${story.title.toLowerCase().replace(/\s+/g, '-')}#comments`, '_blank')
+                          if (typeof window !== 'undefined') {
+                            window.open(`/stories/${story.title.toLowerCase().replace(/\s+/g, '-')}#comments`, '_blank')
+                          }
                         }}
                       >
                         <MessageCircle className="h-4 w-4" />

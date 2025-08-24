@@ -36,10 +36,16 @@ export default function HeroSection() {
     resizeText()
 
     // Resize on window resize
-    window.addEventListener("resize", resizeText)
+    if (typeof window !== 'undefined') {
+      window.addEventListener("resize", resizeText)
+    }
 
     // Cleanup
-    return () => window.removeEventListener("resize", resizeText)
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener("resize", resizeText)
+      }
+    }
   }, [])
 
   return (

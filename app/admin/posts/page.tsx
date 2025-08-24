@@ -228,11 +228,17 @@ export default function PostsPage() {
       if (editingPost) {
         // Update existing post
         await BlogPostsAdmin.updatePost(editingPost.id!, postData)
-        toast.success("Post updated successfully!")
+        toast.success("✅ Post updated successfully!", {
+          description: "Your changes have been saved and are now live.",
+          duration: 4000,
+        })
       } else {
         // Create new post
         await BlogPostsAdmin.createPost(postData)
-        toast.success("Post created successfully!")
+        toast.success("🎉 Post created successfully!", {
+          description: "Your new post has been published and is now visible to readers.",
+          duration: 4000,
+        })
       }
 
       // Reload posts

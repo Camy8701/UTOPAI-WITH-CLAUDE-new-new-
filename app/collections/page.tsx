@@ -284,7 +284,7 @@ export default function CollectionsPage() {
                 <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
                   <div className="flex-1">
                     <div className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 font-semibold">
-                      {story.date}
+                      📅 {story.date}
                     </div>
                     <h3 className="text-xl font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors dark:text-white">
                       {story.title}
