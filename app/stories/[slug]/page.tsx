@@ -20,11 +20,45 @@ interface BlogPost {
   } | null
 }
 
-// TODO: Fetch story from Firebase/static data
+// Fetch story from Firebase
 async function getStory(slug: string): Promise<BlogPost & { like_count?: number } | null> {
-  // For now, return null to show 404 - Firebase integration coming soon
-  console.log('Story lookup not implemented yet for slug:', slug)
-  return null
+  try {
+    const { BlogPostsAdmin } = await import('@/lib/firebase-admin')
+    const posts = await BlogPostsAdmin.getAllPosts()
+    
+    console.log('Looking for story with slug:', slug)
+    console.log('Available posts:', posts.length)
+    
+    // Find the post by slug
+    const post = posts.find(p => p.slug === slug && p.published === true)
+    
+    if (!post) {
+      console.log('Post not found for slug:', slug)
+      return null
+    }
+    
+    console.log('Found post:', post.title)
+    
+    // Convert Firebase post to the expected format
+    return {
+      id: post.id!,
+      title: post.title,
+      content: post.content,
+      excerpt: post.excerpt || null,
+      slug: post.slug,
+      thumbnail_url: post.thumbnail_url || null,
+      created_at: post.created_at?.seconds ? new Date(post.created_at.seconds * 1000).toISOString() : new Date().toISOString(),
+      content_type: post.content_type,
+      author_id: post.author_id,
+      profiles: {
+        full_name: post.author_name || null
+      },
+      like_count: post.like_count || 0
+    }
+  } catch (error) {
+    console.error('Error fetching story:', error)
+    return null
+  }
 }
 
 // Generate metadata for the page

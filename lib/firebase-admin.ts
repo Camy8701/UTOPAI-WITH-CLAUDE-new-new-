@@ -27,7 +27,7 @@ export interface BlogPost {
   excerpt?: string
   slug: string
   category: string
-  content_type: 'story' | 'news' | 'tool' | 'article'
+  content_type: 'story' | 'news' | 'tool' | 'article' | 'hero' | 'featured_ai_fictions' | 'digital_products'
   published: boolean
   featured: boolean
   thumbnail_url?: string
@@ -41,6 +41,12 @@ export interface BlogPost {
   comment_count?: number
   created_at?: any
   updated_at?: any
+  // Product-specific fields for digital_products content_type
+  price?: string
+  preview_url?: string
+  buy_url?: string
+  product_features?: string[]
+  published_at?: any
 }
 
 export interface Comment {
@@ -176,7 +182,12 @@ export class BlogPostsAdmin {
         updates.published_at = null
       }
       
-      await updateDoc(postRef, updates)
+      // Clean data - remove undefined fields before updating
+      const cleanedUpdates = Object.fromEntries(
+        Object.entries(updates).filter(([key, value]) => value !== undefined)
+      )
+      
+      await updateDoc(postRef, cleanedUpdates)
       console.log('Post updated:', postId)
     } catch (error) {
       console.error('Error updating post:', error)

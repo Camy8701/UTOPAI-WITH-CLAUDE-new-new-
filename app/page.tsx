@@ -373,8 +373,22 @@ THE END`
                 whileTap={{ scale: 0.95 }}
                 transition={{ duration: 0.2 }}
                 onClick={() => {
+                  // Find the actual story from the Firebase posts or fallback to static
+                  const heroStory = featuredStories.find(post => 
+                    post.title.toLowerCase().includes('neuralink') || 
+                    post.title.toLowerCase().includes('husband')
+                  ) || featuredCollections[0]
+                  
                   if (typeof window !== 'undefined') {
-                    window.open('/stories/neuralink-15min-elena-marole', '_blank')
+                    if (heroStory.slug) {
+                      console.log('Opening hero story with slug:', heroStory.slug)
+                      window.open(`/stories/${heroStory.slug}`, '_blank')
+                    } else {
+                      // Fallback to modal for static content
+                      console.log('No slug found, using modal for hero story')
+                      setSelectedStory(heroStory)
+                      setStoryModalOpen(true)
+                    }
                   }
                 }}
               >
@@ -531,11 +545,11 @@ THE END`
                             onClick={() => {
                               // Navigate to post or open modal - handle both database posts and static content
                               if (post.slug && typeof window !== 'undefined') {
+                                console.log('Opening story with slug:', post.slug)
                                 window.open(`/stories/${post.slug}`, '_blank')
-                              } else if (post.title === "NEURALINK 15MIN" && typeof window !== 'undefined') {
-                                window.open('/stories/neuralink-15min-elena-marole', '_blank')
                               } else {
                                 // For static content, show modal or create dynamic story page
+                                console.log('No slug found, opening modal for:', post.title)
                                 setSelectedStory(post)
                                 setStoryModalOpen(true)
                               }
@@ -574,7 +588,7 @@ THE END`
                           {/* Story Action Buttons - Like, Comment, Share, Save */}
                           <StoryActionButtons
                             postId={post.id || `static-${i}`}
-                            slug={post.slug || post.title?.toLowerCase().replace(/\s+/g, '-')}
+                            slug={post.slug}
                             title={post.title}
                             description={post.excerpt || post.description || ''}
                             initialLikeCount={post.like_count || 0}

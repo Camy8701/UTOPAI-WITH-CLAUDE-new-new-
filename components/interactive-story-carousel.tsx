@@ -14,6 +14,7 @@ interface StoryImage {
   excerpt: string
   content: string
   id: string
+  slug: string
   likeCount: number
   commentCount: number
   category: string
@@ -68,9 +69,9 @@ export default function InteractiveStoryCarousel({
 
   const handleRead = (story: StoryImage, e: React.MouseEvent) => {
     e.stopPropagation()
-    // Open story in new tab or modal
+    // Open story using the actual slug from the database
     if (typeof window !== 'undefined') {
-      window.open(`/stories/${story.title.toLowerCase().replace(/\s+/g, '-')}`, '_blank')
+      window.open(`/stories/${story.slug}`, '_blank')
     }
   }
 

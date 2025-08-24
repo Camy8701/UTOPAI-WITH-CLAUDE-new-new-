@@ -46,7 +46,7 @@ export default function PostsPage() {
     excerpt: "",
     content: "",
     category: "AI Stories",
-    content_type: "story" as "story" | "news" | "tool" | "article",
+    content_type: "story" as "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products",
     published: false,
     featured: false,
     slug: "",
@@ -54,6 +54,12 @@ export default function PostsPage() {
     tagInput: "",
     thumbnailFile: null as File | null,
     audioFile: null as File | null,
+    // Product-specific fields
+    price: "",
+    preview_url: "",
+    buy_url: "",
+    product_features: [] as string[],
+    featureInput: "",
   })
 
   const contentTypes = [
@@ -61,6 +67,9 @@ export default function PostsPage() {
     { value: "news", label: "News Article", icon: "📢" },
     { value: "tool", label: "AI Tool Review", icon: "⚡" },
     { value: "article", label: "Article", icon: "📝" },
+    { value: "hero", label: "Hero Section", icon: "🎯" },
+    { value: "featured_ai_fictions", label: "Featured AI Fictions", icon: "🎭" },
+    { value: "digital_products", label: "Digital Products", icon: "💎" },
   ]
 
   // Load posts from Firebase
@@ -140,6 +149,12 @@ export default function PostsPage() {
       tagInput: "",
       thumbnailFile: null,
       audioFile: null,
+      // Product-specific fields
+      price: "",
+      preview_url: "",
+      buy_url: "",
+      product_features: [],
+      featureInput: "",
     })
     setShowEditor(true)
   }
@@ -159,6 +174,12 @@ export default function PostsPage() {
       tagInput: "",
       thumbnailFile: null,
       audioFile: null,
+      // Product-specific fields
+      price: post.price || "",
+      preview_url: post.preview_url || "",
+      buy_url: post.buy_url || "",
+      product_features: post.product_features || [],
+      featureInput: "",
     })
     setShowEditor(true)
   }
@@ -223,6 +244,13 @@ export default function PostsPage() {
         tags: editorData.tags,
         thumbnail_url: thumbnailUrl || editingPost?.thumbnail_url,
         audio_url: audioUrl || editingPost?.audio_url,
+        // Product-specific fields (only include if content_type is digital_products)
+        ...(editorData.content_type === 'digital_products' && {
+          price: editorData.price.trim() || undefined,
+          preview_url: editorData.preview_url.trim() || undefined,
+          buy_url: editorData.buy_url.trim() || undefined,
+          product_features: editorData.product_features.length > 0 ? editorData.product_features : undefined,
+        }),
       }
 
       if (editingPost) {
@@ -300,6 +328,23 @@ export default function PostsPage() {
     setEditorData(prev => ({
       ...prev,
       tags: prev.tags.filter(tag => tag !== tagToRemove)
+    }))
+  }
+
+  const addFeature = () => {
+    if (editorData.featureInput.trim() && !editorData.product_features.includes(editorData.featureInput.trim())) {
+      setEditorData(prev => ({
+        ...prev,
+        product_features: [...prev.product_features, prev.featureInput.trim()],
+        featureInput: ""
+      }))
+    }
+  }
+
+  const removeFeature = (featureToRemove: string) => {
+    setEditorData(prev => ({
+      ...prev,
+      product_features: prev.product_features.filter(feature => feature !== featureToRemove)
     }))
   }
 
@@ -537,6 +582,26 @@ export default function PostsPage() {
                           🖼️ Thumbnail
                         </Badge>
                       )}
+                      {post.content_type === 'digital_products' && post.price && (
+                        <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700">
+                          💰 {post.price}
+                        </Badge>
+                      )}
+                      {post.content_type === 'digital_products' && post.product_features && post.product_features.length > 0 && (
+                        <Badge variant="outline" className="text-xs bg-orange-50 text-orange-700">
+                          ✨ {post.product_features.length} features
+                        </Badge>
+                      )}
+                      {post.content_type === 'hero' && (
+                        <Badge variant="outline" className="text-xs bg-red-50 text-red-700">
+                          🎯 Hero Story
+                        </Badge>
+                      )}
+                      {post.content_type === 'featured_ai_fictions' && (
+                        <Badge variant="outline" className="text-xs bg-indigo-50 text-indigo-700">
+                          🎭 Featured Fiction
+                        </Badge>
+                      )}
                       {post.tags && post.tags.length > 0 && (
                         <div className="flex gap-1">
                           {post.tags.slice(0, 3).map(tag => (
@@ -719,6 +784,62 @@ export default function PostsPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Digital Product Fields */}
+              {editorData.content_type === 'digital_products' && (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="price">Price</Label>
+                      <Input
+                        id="price"
+                        value={editorData.price}
+                        onChange={(e) => setEditorData(prev => ({ ...prev, price: e.target.value }))}
+                        placeholder="$29.99"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="preview_url">Preview URL</Label>
+                      <Input
+                        id="preview_url"
+                        value={editorData.preview_url}
+                        onChange={(e) => setEditorData(prev => ({ ...prev, preview_url: e.target.value }))}
+                        placeholder="https://example.com/preview"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="buy_url">Buy/Purchase URL</Label>
+                    <Input
+                      id="buy_url"
+                      value={editorData.buy_url}
+                      onChange={(e) => setEditorData(prev => ({ ...prev, buy_url: e.target.value }))}
+                      placeholder="https://example.com/buy"
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Product Features</Label>
+                    <div className="flex gap-2 mb-2">
+                      <Input
+                        value={editorData.featureInput}
+                        onChange={(e) => setEditorData(prev => ({ ...prev, featureInput: e.target.value }))}
+                        placeholder="Add a feature..."
+                        onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addFeature())}
+                      />
+                      <Button type="button" onClick={addFeature} size="sm">Add</Button>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {editorData.product_features.map(feature => (
+                        <Badge key={feature} variant="outline" className="cursor-pointer" onClick={() => removeFeature(feature)}>
+                          ✨ {feature} <X className="h-3 w-3 ml-1" />
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -748,7 +869,7 @@ export default function PostsPage() {
                 <Label>Content Type</Label>
                 <Select
                   value={editorData.content_type}
-                  onValueChange={(value: "story" | "news" | "tool" | "article") =>
+                  onValueChange={(value: "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products") =>
                     setEditorData((prev) => ({ ...prev, content_type: value }))
                   }
                 >
