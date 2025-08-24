@@ -105,12 +105,34 @@ export default function CollectionsPage() {
   
   // Fetch real posts from database
   const { posts: allStories, loading: storiesLoading } = useBlogPosts({ 
+    featured: true,
     limit: 50 // Get more stories for the collection page
   })
 
   // Search functionality
   useEffect(() => {
-    let filtered = featuredCollections
+    // Combine real database stories with static stories, prioritizing database stories
+    let combinedStories = [];
+    
+    if (!storiesLoading && allStories.length > 0) {
+      // Use real stories from database first
+      combinedStories = [...allStories];
+      
+      // Add static stories to fill up the collection
+      const staticStoriesToAdd = featuredCollections.filter(
+        staticStory => !allStories.find(dbStory => 
+          dbStory.title === staticStory.title || 
+          dbStory.slug === staticStory.title.toLowerCase().replace(/\s+/g, '-')
+        )
+      );
+      
+      combinedStories = [...combinedStories, ...staticStoriesToAdd];
+    } else {
+      // Loading or no database stories, use static stories
+      combinedStories = featuredCollections;
+    }
+    
+    let filtered = combinedStories
     
     // Filter by search query
     if (searchQuery.trim()) {
@@ -130,7 +152,7 @@ export default function CollectionsPage() {
     }
     
     setFilteredStories(filtered)
-  }, [searchQuery, selectedCategory])
+  }, [searchQuery, selectedCategory, allStories, storiesLoading])
 
   const handleShare = (title: string, description: string) => {
     // Handle share functionality

@@ -49,11 +49,10 @@ export default function Page() {
   const { user } = useFirebaseAuth()
   const [mounted, setMounted] = useState(false)
   
-  // Fetch real posts from database
+  // Fetch real posts from database - get more stories to ensure we have enough
   const { posts: featuredStories, loading: storiesLoading } = useBlogPosts({ 
-    section: 'featured-stories', 
     featured: true, 
-    limit: 6 
+    limit: 10 
   })
   const { posts: aiTools, loading: toolsLoading } = useBlogPosts({ 
     section: 'best-ai-tools', 
@@ -429,8 +428,26 @@ THE END`
               </div>
 
               <StaggeredGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" delay={0.2}>
-                {/* Always show static featured collection while loading database posts */}
-                {((featuredStories.length > 0 && !storiesLoading) ? featuredStories : featuredCollections).map((post, i) => (
+                {/* Ensure exactly 6 stories are always shown */}
+                {(() => {
+                  let displayedStories = [];
+                  
+                  if (!storiesLoading && featuredStories.length > 0) {
+                    // Use real stories from database, limit to 6
+                    displayedStories = featuredStories.slice(0, 6);
+                    
+                    // If we have fewer than 6, fill with static stories
+                    if (displayedStories.length < 6) {
+                      const needed = 6 - displayedStories.length;
+                      displayedStories = [...displayedStories, ...featuredCollections.slice(0, needed)];
+                    }
+                  } else {
+                    // Loading or no database stories, use static stories
+                    displayedStories = featuredCollections.slice(0, 6);
+                  }
+                  
+                  return displayedStories;
+                })().map((post, i) => (
                     <PremiumCard
                       key={post.id || `static-${i}`}
                       variant="story"

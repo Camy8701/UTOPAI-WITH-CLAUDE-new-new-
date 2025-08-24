@@ -20,8 +20,8 @@ const STATIC_BLOG_POSTS = [
     read_time: 8,
     tags: ["AI", "Technology", "Future"],
     view_count: 1234,
-    like_count: 89,
-    comment_count: 23
+    like_count: 0,
+    comment_count: 0
   },
   {
     id: "2", 
@@ -41,8 +41,8 @@ const STATIC_BLOG_POSTS = [
     read_time: 6,
     tags: ["Google", "Gemini", "AI"],
     view_count: 892,
-    like_count: 67,
-    comment_count: 15
+    like_count: 0,
+    comment_count: 0
   },
   {
     id: "3",
@@ -62,8 +62,8 @@ const STATIC_BLOG_POSTS = [
     read_time: 7,
     tags: ["Meta", "Languages", "Culture"],
     view_count: 756,
-    like_count: 94,
-    comment_count: 18
+    like_count: 0,
+    comment_count: 0
   },
   {
     id: "4",
@@ -83,8 +83,8 @@ const STATIC_BLOG_POSTS = [
     read_time: 5,
     tags: ["NVIDIA", "Hardware", "AI Chips"],
     view_count: 654,
-    like_count: 45,
-    comment_count: 12
+    like_count: 0,
+    comment_count: 0
   },
   {
     id: "5",
@@ -104,8 +104,8 @@ const STATIC_BLOG_POSTS = [
     read_time: 6,
     tags: ["Policy", "Safety", "UK"],
     view_count: 432,
-    like_count: 38,
-    comment_count: 9
+    like_count: 0,
+    comment_count: 0
   }
 ]
 
