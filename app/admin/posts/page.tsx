@@ -207,26 +207,30 @@ export default function PostsPage() {
       // Upload thumbnail if provided
       if (editorData.thumbnailFile) {
         try {
-          console.log('Uploading thumbnail...', editorData.thumbnailFile.name)
+          console.log('Uploading thumbnail...', editorData.thumbnailFile.name, editorData.thumbnailFile.size, 'bytes')
           thumbnailUrl = await uploadFile(editorData.thumbnailFile, 'thumbnails')
           console.log('Thumbnail uploaded successfully:', thumbnailUrl)
+          toast.success('Thumbnail uploaded successfully!')
         } catch (error) {
           console.error('Thumbnail upload failed:', error)
+          console.error('Full error:', error)
+          toast.error(`Thumbnail upload failed: ${error.message || 'Unknown error'}`)
           // Continue with post creation even if thumbnail upload fails
-          toast.error('Thumbnail upload failed, but post will be created without it')
         }
       }
 
       // Upload audio if provided  
       if (editorData.audioFile) {
         try {
-          console.log('Uploading audio...', editorData.audioFile.name)
+          console.log('Uploading audio...', editorData.audioFile.name, editorData.audioFile.size, 'bytes')
           audioUrl = await uploadFile(editorData.audioFile, 'audio')
           console.log('Audio uploaded successfully:', audioUrl)
+          toast.success('Audio uploaded successfully!')
         } catch (error) {
           console.error('Audio upload failed:', error)
+          console.error('Full error:', error)
+          toast.error(`Audio upload failed: ${error.message || 'Unknown error'}`)
           // Continue with post creation even if audio upload fails
-          toast.error('Audio upload failed, but post will be created without it')
         }
       }
 

@@ -87,22 +87,63 @@ export async function uploadFile(
   postId?: string
 ): Promise<string> {
   try {
+    // Validate file
+    if (!file) {
+      throw new Error('No file provided')
+    }
+    
+    console.log('File details:', {
+      name: file.name,
+      size: file.size,
+      type: file.type
+    })
+    
+    // Check file size (max 10MB for images, 50MB for audio)
+    const maxSize = path === 'audio' ? 50 * 1024 * 1024 : 10 * 1024 * 1024
+    if (file.size > maxSize) {
+      throw new Error(`File too large. Max size: ${maxSize / 1024 / 1024}MB`)
+    }
+    
     const timestamp = Date.now()
     const filename = `${timestamp}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '')}`
     const fullPath = postId ? `${path}/${postId}/${filename}` : `${path}/${filename}`
     
-    console.log('Uploading to path:', fullPath)
+    console.log('Uploading to Firebase Storage path:', fullPath)
+    console.log('Storage bucket:', storage.app.options.storageBucket)
+    
     const storageRef = ref(storage, fullPath)
+    console.log('Storage reference created:', storageRef.toString())
+    
     const snapshot = await uploadBytes(storageRef, file)
-    console.log('Upload completed, getting download URL...')
+    console.log('Upload completed successfully:', snapshot.metadata)
+    
     const downloadURL = await getDownloadURL(snapshot.ref)
     console.log('Download URL obtained:', downloadURL)
     
+    // Validate URL format
+    if (!downloadURL || !downloadURL.includes('firebase')) {
+      throw new Error('Invalid download URL generated')
+    }
+    
     return downloadURL
-  } catch (error) {
-    console.error('Error uploading file:', error)
-    console.error('Error details:', error.message)
-    throw new Error(`Failed to upload file: ${error.message}`)
+  } catch (error: any) {
+    console.error('Firebase upload error:', error)
+    console.error('Error code:', error.code)
+    console.error('Error message:', error.message)
+    console.error('Full error object:', error)
+    
+    // Provide user-friendly error messages
+    if (error.code === 'storage/unauthorized') {
+      throw new Error('Upload unauthorized. Please check Firebase Storage rules.')
+    } else if (error.code === 'storage/canceled') {
+      throw new Error('Upload was canceled.')
+    } else if (error.code === 'storage/unknown') {
+      throw new Error('Unknown storage error. Please try again.')
+    } else if (error.code === 'storage/quota-exceeded') {
+      throw new Error('Storage quota exceeded.')
+    }
+    
+    throw new Error(`Upload failed: ${error.message || 'Unknown error'}`)
   }
 }
 
