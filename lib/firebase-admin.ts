@@ -18,7 +18,7 @@ import {
   getDownloadURL, 
   deleteObject 
 } from 'firebase/storage'
-import { db, storage } from './firebase'
+import { db, storage, auth } from './firebase'
 
 export interface BlogPost {
   id?: string
@@ -87,6 +87,14 @@ export async function uploadFile(
   postId?: string
 ): Promise<string> {
   try {
+    // Check if user is authenticated
+    const currentUser = auth.currentUser;
+    console.log('Current user for upload:', currentUser?.uid || 'No user authenticated');
+    
+    if (!currentUser) {
+      throw new Error('User must be authenticated to upload files. Please log in.');
+    }
+    
     // Validate file
     if (!file) {
       throw new Error('No file provided')
@@ -106,7 +114,10 @@ export async function uploadFile(
     
     const timestamp = Date.now()
     const filename = `${timestamp}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '')}`
-    const fullPath = postId ? `${path}/${postId}/${filename}` : `${path}/${filename}`
+    // Include user ID in path for better organization and security
+    const fullPath = postId 
+      ? `${path}/${currentUser.uid}/${postId}/${filename}` 
+      : `${path}/${currentUser.uid}/${filename}`
     
     console.log('Uploading to Firebase Storage path:', fullPath)
     console.log('Storage bucket:', storage.app.options.storageBucket)
@@ -134,7 +145,7 @@ export async function uploadFile(
     
     // Provide user-friendly error messages
     if (error.code === 'storage/unauthorized') {
-      throw new Error('Upload unauthorized. Please check Firebase Storage rules.')
+      throw new Error(`Upload unauthorized for user ${currentUser?.uid || 'unknown'}. Please check Firebase Storage rules and authentication.`)
     } else if (error.code === 'storage/canceled') {
       throw new Error('Upload was canceled.')
     } else if (error.code === 'storage/unknown') {
