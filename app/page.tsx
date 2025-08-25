@@ -345,48 +345,24 @@ THE END`
         {/* Featured Content - Hero Image with Buttons */}
         <AnimateInView className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="relative aspect-video overflow-hidden rounded-lg group">
-            {(() => {
-              // Try to get hero content, but with robust fallbacks
-              let heroPost = null;
-              let heroImage = "/images/hero-ai-cinema.webp"; // Default fallback
-              let heroTitle = "My Best Friend Used AI to Steal My Husband";
-              let heroDescription = "A thrilling story of betrayal, technology, and the fight for love";
-              
-              if (!storiesLoading && featuredStories && featuredStories.length > 0) {
-                // Try to find hero post first, then featured, then any post
-                heroPost = featuredStories.find(post => post.content_type === 'hero' && post.published) || 
-                          featuredStories.find(post => post.featured && post.published) ||
-                          featuredStories[0];
-                
-                if (heroPost) {
-                  heroImage = heroPost.thumbnail_url || heroPost.image || heroImage;
-                  heroTitle = heroPost.title || heroTitle;
-                  heroDescription = heroPost.excerpt || heroPost.description || heroDescription;
-                }
-              }
-              
-              console.log('Hero selection - Post:', heroPost, 'Image:', heroImage);
-              
-              return (
-                <>
-                  <Image
-                    src={heroImage}
-                    alt={heroTitle}
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    priority
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            <Image
+              src="/images/hero-ai-cinema.webp"
+              alt="My Best Friend Used AI to Steal My Husband"
+              fill
+              className="object-cover transition-transform duration-700 group-hover:scale-105"
+              priority
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
 
-                  {/* Title Overlay */}
-                  <div className="absolute bottom-32 left-8 right-8 text-center">
-                    <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 drop-shadow-2xl">
-                      {heroTitle}
-                    </h1>
-                    <p className="text-lg md:text-xl text-gray-200 drop-shadow-lg">
-                      {heroDescription}
-                    </p>
+            {/* Title Overlay */}
+            <div className="absolute bottom-32 left-8 right-8 text-center">
+              <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 drop-shadow-2xl">
+                My Best Friend Used AI to Steal My Husband
+              </h1>
+              <p className="text-lg md:text-xl text-gray-200 drop-shadow-lg">
+                A thrilling story of betrayal, technology, and the fight for love
+              </p>
                   </div>
 
                   {/* Action Buttons */}
@@ -478,31 +454,7 @@ THE END`
               </div>
 
               <StaggeredGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" delay={0.2}>
-                {/* Ensure exactly 6 stories are always shown */}
-                {(() => {
-                  let displayedStories = [];
-                  
-                  console.log('Stories loading:', storiesLoading, 'Featured stories count:', featuredStories.length);
-                  
-                  if (!storiesLoading && featuredStories.length > 0) {
-                    console.log('Using Firebase stories:', featuredStories);
-                    // Use real stories from database, limit to 6
-                    displayedStories = featuredStories.slice(0, 6);
-                    
-                    // If we have fewer than 6, fill with static stories
-                    if (displayedStories.length < 6) {
-                      const needed = 6 - displayedStories.length;
-                      displayedStories = [...displayedStories, ...featuredCollections.slice(0, needed)];
-                      console.log('Combined with static stories. Total:', displayedStories.length);
-                    }
-                  } else {
-                    console.log('Using static stories only');
-                    // Loading or no database stories, use static stories
-                    displayedStories = featuredCollections.slice(0, 6);
-                  }
-                  
-                  return displayedStories;
-                })().map((post, i) => (
+                {featuredCollections.slice(0, 6).map((post, i) => (
                     <PremiumCard
                       key={post.id || `static-${i}`}
                       variant="story"
@@ -511,7 +463,7 @@ THE END`
                       {/* Image section */}
                       <div className="relative overflow-hidden w-full h-64" style={{ aspectRatio: "3/2" }}>
                         <Image
-                          src={post.thumbnail_url || post.image || "/images/hero-ai-cinema.webp"}
+                          src={post.image}
                           alt={post.title}
                           width={600}
                           height={400}
