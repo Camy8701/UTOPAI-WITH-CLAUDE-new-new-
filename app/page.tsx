@@ -347,7 +347,7 @@ THE END`
           <div className="relative aspect-video overflow-hidden rounded-lg group">
             <Image
               src="/images/hero-ai-cinema.webp"
-              alt="My Best Friend Used AI to Steal My Husband"
+              alt="My Best Friend Used AI to Steal My Husband - Cinema Scene"
               fill
               className="object-cover transition-transform duration-700 group-hover:scale-105"
               priority
@@ -373,13 +373,20 @@ THE END`
                       whileTap={{ scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => {
+                        // Find the actual story from the Firebase posts or fallback to static
+                        const heroStory = featuredStories.find(post => 
+                          post.title.toLowerCase().includes('neuralink') || 
+                          post.title.toLowerCase().includes('husband')
+                        ) || featuredCollections[0]
+                        
                         if (typeof window !== 'undefined') {
-                          if (heroPost && heroPost.slug) {
-                            console.log('Opening hero story with slug:', heroPost.slug)
-                            window.open(`/stories/${heroPost.slug}`, '_blank')
+                          if (heroStory.slug) {
+                            console.log('Opening hero story with slug:', heroStory.slug)
+                            window.open(`/stories/${heroStory.slug}`, '_blank')
                           } else {
-                            // Fallback to static content modal
-                            setSelectedStory(featuredCollections[0])
+                            // Fallback to modal for static content
+                            console.log('No slug found, using modal for hero story')
+                            setSelectedStory(heroStory)
                             setStoryModalOpen(true)
                           }
                         }
@@ -393,30 +400,12 @@ THE END`
                       whileHover={{ scale: 1.05, y: -2, boxShadow: "0 20px 40px rgba(239, 68, 68, 0.4)" }}
                       whileTap={{ scale: 0.95 }}
                       transition={{ duration: 0.2 }}
-                      onClick={() => {
-                        console.log('Hero Listen button clicked for:', heroTitle)
-                        
-                        // Check if Firebase post has audio file
-                        if (heroPost && heroPost.audio_url && heroPost.audio_url.trim()) {
-                          setCurrentAudio({
-                            url: heroPost.audio_url,
-                            title: heroPost.title,
-                            description: heroPost.excerpt || heroPost.description || 'Listen to this story'
-                          })
-                          setAudioPlayerOpen(true)
-                        } else {
-                          // Fallback to static content audio handling
-                          handleStoryAction(featuredCollections[0], "listen")
-                        }
-                      }}
+                      onClick={() => handleStoryAction(featuredCollections[0], "listen")}
                     >
                       Listen
                     </motion.button>
                   </div>
-                </>
-              );
-            })()}
-          </div>
+            </div>
         </AnimateInView>
 
         {/* Ad Banner */}
