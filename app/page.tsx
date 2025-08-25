@@ -532,7 +532,29 @@ THE END`
               </div>
 
               <StaggeredGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" delay={0.2}>
-                {featuredCollections.slice(0, 6).map((post, i) => (
+                {(() => {
+                  // Use Firebase posts for Featured Collection, fallback to static if needed
+                  let postsToShow = featuredCollections.slice(0, 6); // Default fallback
+                  
+                  if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
+                    // Filter and sort Firebase posts - get latest 6 published stories 
+                    const latestStories = featuredStories
+                      .filter(post => post && post.published === true && post.content_type !== 'hero') // Exclude hero posts from collection
+                      .sort((a, b) => {
+                        // Sort by published_at or created_at, most recent first
+                        const dateA = a.published_at?.seconds || a.created_at?.seconds || 0;
+                        const dateB = b.published_at?.seconds || b.created_at?.seconds || 0;
+                        return dateB - dateA;
+                      })
+                      .slice(0, 6);
+                    
+                    if (latestStories.length > 0) {
+                      postsToShow = latestStories;
+                      console.log('Featured Collection showing:', latestStories.length, 'Firebase posts');
+                    }
+                  }
+                  
+                  return postsToShow.map((post, i) => (
                     <PremiumCard
                       key={post.id || `static-${i}`}
                       variant="story"
@@ -668,7 +690,8 @@ THE END`
                         </div>
                       </div>
                     </PremiumCard>
-                  ))}
+                  ));
+                })()}
               </StaggeredGrid>
 
               <div className="mt-16 text-center">

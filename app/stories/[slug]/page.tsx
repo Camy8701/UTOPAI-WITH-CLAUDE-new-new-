@@ -4,7 +4,6 @@ import Image from "next/image"
 import { ArrowLeft, Play } from "lucide-react"
 import { notFound } from "next/navigation"
 import { StoryInteractions } from "@/components/story-interactions"
-import { StoryAudioPlayer } from "@/components/story-audio-player"
 
 interface BlogPost {
   id: string
@@ -68,53 +67,60 @@ async function getStory(slug: string): Promise<BlogPost & { like_count?: number 
 
 // Generate metadata for the page
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params
-  const story = await getStory(slug)
+  try {
+    const { slug } = await params
+    const story = await getStory(slug)
 
-  if (!story) {
-    return {
-      title: "Story Not Found - utopai.blog",
-      description: "The requested story could not be found.",
+    if (!story) {
+      return {
+        title: "Story Not Found - utopai.blog",
+        description: "The requested story could not be found.",
+      }
     }
-  }
 
-  return {
-    title: `${story.title} - utopai.blog`,
-    description: story.excerpt || "A captivating AI story from utopai.blog",
-    openGraph: {
-      title: story.title,
+    return {
+      title: `${story.title} - utopai.blog`,
       description: story.excerpt || "A captivating AI story from utopai.blog",
-      url: `https://utopai.blog/stories/${story.slug}`,
-      siteName: "utopai.blog",
-      images: [
-        {
-          url: story.thumbnail_url || `https://utopai.blog/api/og?title=${encodeURIComponent(story.title)}&description=${encodeURIComponent(story.excerpt || '')}&type=story`,
-          width: 1200,
-          height: 630,
-          alt: story.title,
-        },
-      ],
-      locale: "en_US",
-      type: "article",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: story.title,
-      description: story.excerpt || "A captivating AI story from utopai.blog",
-      images: [
-        story.thumbnail_url || `https://utopai.blog/api/og?title=${encodeURIComponent(story.title)}&description=${encodeURIComponent(story.excerpt || '')}&type=story`,
-      ],
-    },
+      openGraph: {
+        title: story.title,
+        description: story.excerpt || "A captivating AI story from utopai.blog",
+        url: `https://utopai.blog/stories/${story.slug}`,
+        siteName: "utopai.blog",
+        images: [
+          {
+            url: story.thumbnail_url || "/images/hero-ai-cinema.webp",
+            width: 1200,
+            height: 630,
+            alt: story.title,
+          },
+        ],
+        locale: "en_US",
+        type: "article",
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: story.title,
+        description: story.excerpt || "A captivating AI story from utopai.blog",
+        images: [story.thumbnail_url || "/images/hero-ai-cinema.webp"],
+      },
+    }
+  } catch (error) {
+    console.error('Metadata generation failed:', error)
+    return {
+      title: "Story - utopai.blog",
+      description: "A captivating AI story from utopai.blog",
+    }
   }
 }
 
 export default async function StoryPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const story = await getStory(slug)
+  try {
+    const { slug } = await params
+    const story = await getStory(slug)
 
-  if (!story) {
-    notFound()
-  }
+    if (!story) {
+      notFound()
+    }
 
   const authorName = story.profiles?.full_name || "AI Storyteller"
   const storyDate = new Date(story.created_at).toLocaleDateString('en-US', {
@@ -158,10 +164,21 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
                 e.currentTarget.src = "/images/hero-ai-cinema.webp";
               }}
             />
-            {/* Audio Play Button Overlay */}
+            {/* Audio Play Button - Client-side only */}
             {story.audio_url && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <StoryAudioPlayer audioUrl={story.audio_url} title={story.title} />
+                <button 
+                  className="bg-black/60 hover:bg-black/80 text-white rounded-full p-4 backdrop-blur-sm transition-all"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      const audio = new Audio(story.audio_url!);
+                      audio.play().catch(e => console.error('Audio playback failed:', e));
+                    }
+                  }}
+                  aria-label="Play audio"
+                >
+                  <Play size={24} className="text-white ml-1" />
+                </button>
               </div>
             )}
           </div>
@@ -236,4 +253,18 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
       </div>
     </div>
   )
+  } catch (error) {
+    console.error('Story page error:', error)
+    return (
+      <div className="min-h-screen bg-gray-100 dark:bg-gray-950 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Story Unavailable</h1>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">This story could not be loaded at the moment.</p>
+          <a href="/" className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200">
+            Return to Homepage
+          </a>
+        </div>
+      </div>
+    )
+  }
 }
