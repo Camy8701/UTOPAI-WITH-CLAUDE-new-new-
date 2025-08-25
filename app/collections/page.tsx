@@ -106,8 +106,8 @@ export default function CollectionsPage() {
   
   // Fetch real posts from Firebase database - get ALL published stories including hero posts
   const { posts: allStories, loading: storiesLoading } = useFirebasePosts({ 
-    published: true,
-    limit: 50 // Get more stories for the collection page
+    published: true
+    // No limit - get ALL stories ever posted
   })
 
   // Search functionality
@@ -288,7 +288,7 @@ export default function CollectionsPage() {
                 {/* Image section */}
                 <div className="relative overflow-hidden w-full h-64" style={{ aspectRatio: "3/2" }}>
                   <Image
-                    src={story.image || "/placeholder.svg"}
+                    src={story.thumbnail_url || story.image || "/placeholder.svg"}
                     alt={story.title}
                     width={600}
                     height={400}
@@ -307,12 +307,12 @@ export default function CollectionsPage() {
                 <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
                   <div className="flex-1">
                     <div className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 font-semibold">
-                      📅 {story.date}
+                      📅 {story.created_at ? new Date(story.created_at.seconds * 1000).toLocaleDateString() : story.date}
                     </div>
                     <h3 className="text-xl font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors dark:text-white">
                       {story.title}
                     </h3>
-                    <p className="text-gray-600 dark:text-gray-300">{story.description}</p>
+                    <p className="text-gray-600 dark:text-gray-300">{story.excerpt || story.description}</p>
                   </div>
 
                   <div className="flex gap-3 flex-wrap pt-2">
@@ -322,10 +322,11 @@ export default function CollectionsPage() {
                       whileTap={{ scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => {
-                        if (i <= 1) {
-                          handleStoryAction(story, "read")
+                        // For Firebase posts, use proper routing; for static content, use modal
+                        if (story.slug && typeof window !== 'undefined') {
+                          window.open(`/stories/${story.slug}`, '_blank')
                         } else {
-                          alert(`"${story.title}" story will be available soon!`)
+                          handleStoryAction(story, "read")
                         }
                       }}
                     >
@@ -338,10 +339,13 @@ export default function CollectionsPage() {
                       whileTap={{ scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => {
-                        if (i <= 1) {
+                        // For Firebase posts with audio, use audio player; for static content, use TTS
+                        if (story.audio_url && story.audio_url.trim() && typeof window !== 'undefined') {
+                          // This would need to be passed up to parent component to set audio player state
+                          console.log('Playing audio for:', story.title, story.audio_url)
                           handleStoryAction(story, "listen")
                         } else {
-                          alert(`Audio for "${story.title}" will be available soon!`)
+                          handleStoryAction(story, "listen")
                         }
                       }}
                     >
@@ -350,12 +354,12 @@ export default function CollectionsPage() {
 
                     {/* Story Action Buttons - Like, Comment, Share, Save */}
                     <StoryActionButtons
-                      postId={story.id}
-                      slug={story.id} // Using story.id as slug for now since these are static stories
+                      postId={story.id || `collection-${i}`}
+                      slug={story.slug}
                       title={story.title}
-                      description={story.description}
-                      initialLikeCount={0}
-                      commentCount={0}
+                      description={story.excerpt || story.description}
+                      initialLikeCount={story.like_count || 0}
+                      commentCount={story.comment_count || 0}
                       size="sm"
                       className="w-full mt-2"
                     />
