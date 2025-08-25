@@ -11,6 +11,7 @@ import { useFirebaseAuth } from "@/components/firebase-auth-provider"
 import { useBlogPosts } from "@/hooks/use-blog-posts"
 import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 import { useState, useEffect } from "react"
+import AudioPlayerModal from "@/components/audio-player-modal"
 
 // Use the same featured collections data as homepage
 const getLondonDate = (daysAgo = 0): string => {
@@ -103,6 +104,8 @@ export default function CollectionsPage() {
   const [filteredStories, setFilteredStories] = useState(featuredCollections)
   const [selectedCategory, setSelectedCategory] = useState('All Collections')
   const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [audioPlayerOpen, setAudioPlayerOpen] = useState(false)
+  const [currentAudio, setCurrentAudio] = useState<{url: string, title: string, description?: string} | null>(null)
   
   // Fetch real posts from Firebase database - get ALL published stories including hero posts
   const { posts: allStories, loading: storiesLoading } = useFirebasePosts({ 
@@ -286,7 +289,7 @@ export default function CollectionsPage() {
                 className="group cursor-pointer overflow-hidden h-[600px] flex flex-col"
               >
                 {/* Image section */}
-                <div className="relative overflow-hidden w-full h-64" style={{ aspectRatio: "3/2" }}>
+                <div className="relative overflow-hidden w-full h-64">
                   <Image
                     src={story.thumbnail_url || story.image || "/placeholder.svg"}
                     alt={story.title}
@@ -339,12 +342,20 @@ export default function CollectionsPage() {
                       whileTap={{ scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => {
-                        // For Firebase posts with audio, use audio player; for static content, use TTS
-                        if (story.audio_url && story.audio_url.trim() && typeof window !== 'undefined') {
-                          // This would need to be passed up to parent component to set audio player state
-                          console.log('Playing audio for:', story.title, story.audio_url)
-                          handleStoryAction(story, "listen")
+                        console.log('Listen button clicked for:', story.title)
+                        console.log('Audio URL:', story.audio_url)
+                        
+                        // Check if post has audio file first
+                        if (story.audio_url && story.audio_url.trim()) {
+                          setCurrentAudio({
+                            url: story.audio_url,
+                            title: story.title,
+                            description: story.excerpt || story.description || 'Listen to this story'
+                          })
+                          setAudioPlayerOpen(true)
                         } else {
+                          console.log('No audio URL found for story:', story.title)
+                          // Fallback to static content audio handling
                           handleStoryAction(story, "listen")
                         }
                       }}
@@ -371,6 +382,15 @@ export default function CollectionsPage() {
           )}
         </div>
       </section>
+
+      {/* Audio Player Modal */}
+      <AudioPlayerModal
+        isOpen={audioPlayerOpen}
+        onClose={() => setAudioPlayerOpen(false)}
+        audioUrl={currentAudio?.url || ''}
+        title={currentAudio?.title || ''}
+        description={currentAudio?.description || ''}
+      />
     </main>
   )
 }
