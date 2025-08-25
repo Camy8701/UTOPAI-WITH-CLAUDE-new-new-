@@ -345,25 +345,73 @@ THE END`
         {/* Featured Content - Hero Image with Buttons */}
         <AnimateInView className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="relative aspect-video overflow-hidden rounded-lg group">
-            <Image
-              src="/images/hero-ai-cinema.webp"
-              alt="My Best Friend Used AI to Steal My Husband - Cinema Scene"
-              fill
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
-              priority
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            {(() => {
+              // SAFE HERO LOGIC - Guaranteed to never break
+              const FALLBACK_IMAGE = "/images/hero-ai-cinema.webp";
+              const FALLBACK_TITLE = "My Best Friend Used AI to Steal My Husband";
+              const FALLBACK_DESCRIPTION = "A thrilling story of betrayal, technology, and the fight for love";
+              
+              let heroImage = FALLBACK_IMAGE;
+              let heroTitle = FALLBACK_TITLE;
+              let heroDescription = FALLBACK_DESCRIPTION;
+              let heroStory = null;
+              
+              // Safe Firebase data access
+              try {
+                if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
+                  const heroPost = featuredStories.find(post => 
+                    post && 
+                    post.content_type === 'hero' && 
+                    post.published === true
+                  );
+                  
+                  if (heroPost) {
+                    // Only update if valid data exists
+                    if (heroPost.thumbnail_url && typeof heroPost.thumbnail_url === 'string' && heroPost.thumbnail_url.trim()) {
+                      heroImage = heroPost.thumbnail_url.trim();
+                    }
+                    if (heroPost.title && typeof heroPost.title === 'string' && heroPost.title.trim()) {
+                      heroTitle = heroPost.title.trim();
+                    }
+                    if (heroPost.excerpt && typeof heroPost.excerpt === 'string' && heroPost.excerpt.trim()) {
+                      heroDescription = heroPost.excerpt.trim();
+                    }
+                    heroStory = heroPost;
+                  }
+                }
+              } catch (error) {
+                console.warn('Safe hero fallback activated:', error);
+                // Already using fallback values
+              }
+              
+              return (
+                <>
+                  <Image
+                    src={heroImage}
+                    alt={heroTitle}
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    priority
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
+                    onError={(e) => {
+                      console.warn('Image failed, using fallback');
+                      e.currentTarget.src = FALLBACK_IMAGE;
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
 
-            {/* Title Overlay */}
-            <div className="absolute bottom-32 left-8 right-8 text-center">
-              <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 drop-shadow-2xl">
-                My Best Friend Used AI to Steal My Husband
-              </h1>
-              <p className="text-lg md:text-xl text-gray-200 drop-shadow-lg">
-                A thrilling story of betrayal, technology, and the fight for love
-              </p>
+                  {/* Title Overlay */}
+                  <div className="absolute bottom-32 left-8 right-8 text-center">
+                    <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 drop-shadow-2xl">
+                      {heroTitle}
+                    </h1>
+                    <p className="text-lg md:text-xl text-gray-200 drop-shadow-lg">
+                      {heroDescription}
+                    </p>
                   </div>
+                </>
+              );
+            })()}
 
                   {/* Action Buttons */}
                   <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-4">
@@ -373,20 +421,30 @@ THE END`
                       whileTap={{ scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => {
-                        // Find the actual story from the Firebase posts or fallback to static
-                        const heroStory = featuredStories.find(post => 
-                          post.title.toLowerCase().includes('neuralink') || 
-                          post.title.toLowerCase().includes('husband')
-                        ) || featuredCollections[0]
+                        // Safe story access using the same logic as above
+                        let targetStory = featuredCollections[0]; // Default fallback
+                        
+                        try {
+                          if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
+                            const heroPost = featuredStories.find(post => 
+                              post && post.content_type === 'hero' && post.published === true
+                            );
+                            if (heroPost) {
+                              targetStory = heroPost;
+                            }
+                          }
+                        } catch (error) {
+                          console.warn('Read button using fallback story:', error);
+                        }
                         
                         if (typeof window !== 'undefined') {
-                          if (heroStory.slug) {
-                            console.log('Opening hero story with slug:', heroStory.slug)
-                            window.open(`/stories/${heroStory.slug}`, '_blank')
+                          if (targetStory && targetStory.slug) {
+                            console.log('Opening story with slug:', targetStory.slug)
+                            window.open(`/stories/${targetStory.slug}`, '_blank')
                           } else {
                             // Fallback to modal for static content
-                            console.log('No slug found, using modal for hero story')
-                            setSelectedStory(heroStory)
+                            console.log('Using modal for story')
+                            setSelectedStory(targetStory)
                             setStoryModalOpen(true)
                           }
                         }
@@ -400,7 +458,33 @@ THE END`
                       whileHover={{ scale: 1.05, y: -2, boxShadow: "0 20px 40px rgba(239, 68, 68, 0.4)" }}
                       whileTap={{ scale: 0.95 }}
                       transition={{ duration: 0.2 }}
-                      onClick={() => handleStoryAction(featuredCollections[0], "listen")}
+                      onClick={() => {
+                        // Safe audio access
+                        let targetStory = featuredCollections[0]; // Default fallback
+                        
+                        try {
+                          if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
+                            const heroPost = featuredStories.find(post => 
+                              post && post.content_type === 'hero' && post.published === true
+                            );
+                            if (heroPost && heroPost.audio_url && heroPost.audio_url.trim()) {
+                              // Use Firebase audio if available
+                              setCurrentAudio({
+                                url: heroPost.audio_url.trim(),
+                                title: heroPost.title || 'Hero Story',
+                                description: heroPost.excerpt || heroPost.description || 'Listen to this story'
+                              });
+                              setAudioPlayerOpen(true);
+                              return;
+                            }
+                          }
+                        } catch (error) {
+                          console.warn('Listen button using fallback:', error);
+                        }
+                        
+                        // Fallback to static story action
+                        handleStoryAction(targetStory, "listen");
+                      }}
                     >
                       Listen
                     </motion.button>
@@ -452,12 +536,16 @@ THE END`
                       {/* Image section */}
                       <div className="relative overflow-hidden w-full h-64" style={{ aspectRatio: "3/2" }}>
                         <Image
-                          src={post.image}
+                          src={post.thumbnail_url || post.image || "/images/hero-ai-cinema.webp"}
                           alt={post.title}
                           width={600}
                           height={400}
                           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                           loading="lazy"
+                          onError={(e) => {
+                            console.warn('Thumbnail failed for:', post.title);
+                            e.currentTarget.src = "/images/hero-ai-cinema.webp";
+                          }}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                         
