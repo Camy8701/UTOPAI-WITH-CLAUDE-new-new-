@@ -359,11 +359,16 @@ THE END`
               // Safe Firebase data access
               try {
                 if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
+                  console.log('Looking for hero posts in:', featuredStories.length, 'stories');
+                  console.log('Content types available:', featuredStories.map(p => p.content_type));
+                  
                   const heroPost = featuredStories.find(post => 
                     post && 
                     post.content_type === 'hero' && 
                     post.published === true
                   );
+                  
+                  console.log('Hero post found:', heroPost ? heroPost.title : 'None');
                   
                   if (heroPost) {
                     // Only update if valid data exists
