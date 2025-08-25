@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import Image from "next/image"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Play } from "lucide-react"
 import { notFound } from "next/navigation"
 import { StoryInteractions } from "@/components/story-interactions"
+import { StoryAudioPlayer } from "@/components/story-audio-player"
 
 interface BlogPost {
   id: string
@@ -12,6 +13,7 @@ interface BlogPost {
   excerpt: string | null
   slug: string
   thumbnail_url: string | null
+  audio_url: string | null
   created_at: string
   content_type: string
   author_id: string
@@ -38,6 +40,8 @@ async function getStory(slug: string): Promise<BlogPost & { like_count?: number 
     }
     
     console.log('Found post:', post.title)
+    console.log('Audio URL:', post.audio_url)
+    console.log('Thumbnail URL:', post.thumbnail_url)
     
     // Convert Firebase post to the expected format
     return {
@@ -47,6 +51,7 @@ async function getStory(slug: string): Promise<BlogPost & { like_count?: number 
       excerpt: post.excerpt || null,
       slug: post.slug,
       thumbnail_url: post.thumbnail_url || null,
+      audio_url: post.audio_url || null,
       created_at: post.created_at?.seconds ? new Date(post.created_at.seconds * 1000).toISOString() : new Date().toISOString(),
       content_type: post.content_type,
       author_id: post.author_id,
@@ -118,6 +123,14 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
     day: 'numeric'
   })
 
+  // Debug logging for troubleshooting
+  console.log('Post data:', {
+    title: story.title,
+    thumbnail_url: story.thumbnail_url,
+    audio_url: story.audio_url,
+    hasAudio: !!story.audio_url
+  })
+
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-950">
       <div className="max-w-4xl mx-auto px-4 py-12">
@@ -132,17 +145,26 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
         </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-lg shadow-lg overflow-hidden">
-          {story.thumbnail_url && (
-            <div className="relative aspect-video">
-              <Image 
-                src={story.thumbnail_url} 
-                alt={story.title} 
-                fill 
-                className="object-cover" 
-                priority 
-              />
-            </div>
-          )}
+          {/* Thumbnail Image with Fallback */}
+          <div className="relative aspect-video bg-gray-200 dark:bg-gray-800">
+            <Image 
+              src={story.thumbnail_url || "/images/hero-ai-cinema.webp"} 
+              alt={story.title} 
+              fill 
+              className="object-cover" 
+              priority 
+              onError={(e) => {
+                console.warn('Story thumbnail failed to load, using fallback');
+                e.currentTarget.src = "/images/hero-ai-cinema.webp";
+              }}
+            />
+            {/* Audio Play Button Overlay */}
+            {story.audio_url && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <StoryAudioPlayer audioUrl={story.audio_url} title={story.title} />
+              </div>
+            )}
+          </div>
 
           <div className="p-8">
             <div className="flex items-center justify-between mb-4">
