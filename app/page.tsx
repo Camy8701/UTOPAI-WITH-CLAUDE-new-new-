@@ -641,20 +641,11 @@ THE END`
         <section className="py-16 bg-gray-50 dark:bg-gray-800" id="best-ai-tools">
           <AnimateInView>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex justify-between items-center mb-12">
-                <div>
-                  <h2 className="text-3xl font-bold dark:text-white mb-2">Best AI Tools</h2>
-                  <p className="text-gray-600 dark:text-gray-300">
-                    Discover the most innovative AI tools and solutions
-                  </p>
-                </div>
-                <Link
-                  href="/best-of-ai"
-                  className="text-sm font-semibold text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 transition-colors relative group"
-                >
-                  View all tools
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-green-600 dark:bg-green-400 transition-all duration-300 group-hover:w-full"></span>
-                </Link>
+              <div className="text-center mb-12">
+                <h2 className="text-3xl font-bold dark:text-white mb-2">Best AI Tools</h2>
+                <p className="text-gray-600 dark:text-gray-300">
+                  Discover the most innovative AI tools and solutions
+                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -729,7 +720,7 @@ THE END`
                               }
                             }}
                           >
-                            Learn More
+                            Read
                           </button>
                         </div>
 
@@ -823,30 +814,19 @@ THE END`
                       </div>
 
                       <div className="space-y-3">
-                        <div className="flex gap-3">
-                          <motion.button
-                            className="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-medium"
-                            whileHover={{
-                              scale: 1.05,
-                              y: -2,
-                              boxShadow: "0 10px 25px rgba(147, 51, 234, 0.3)",
-                            }}
-                            whileTap={{ scale: 0.95 }}
-                            transition={{ duration: 0.2 }}
-                            onClick={() => handleNewsRead(article)}
-                          >
-                            Read
-                          </motion.button>
-                          <motion.button
-                            className="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-3 rounded-xl font-medium"
-                            whileHover={{ scale: 1.05, y: -2 }}
-                            whileTap={{ scale: 0.95 }}
-                            transition={{ duration: 0.2 }}
-                            onClick={() => handleShare(article.title, article.excerpt)}
-                          >
-                            <Share2 size={16} />
-                          </motion.button>
-                        </div>
+                        <motion.button
+                          className="w-full bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-medium"
+                          whileHover={{
+                            scale: 1.05,
+                            y: -2,
+                            boxShadow: "0 10px 25px rgba(147, 51, 234, 0.3)",
+                          }}
+                          whileTap={{ scale: 0.95 }}
+                          transition={{ duration: 0.2 }}
+                          onClick={() => handleNewsRead(article)}
+                        >
+                          Read
+                        </motion.button>
                         
                         {/* News Article Action Buttons - Like, Share, Save */}
                         <StoryActionButtons

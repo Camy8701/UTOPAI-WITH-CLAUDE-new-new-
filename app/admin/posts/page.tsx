@@ -244,12 +244,12 @@ export default function PostsPage() {
         tags: editorData.tags,
         thumbnail_url: thumbnailUrl || editingPost?.thumbnail_url,
         audio_url: audioUrl || editingPost?.audio_url,
-        // Product-specific fields (only include if content_type is digital_products)
+        // Product-specific fields (only include if content_type is digital_products and values exist)
         ...(editorData.content_type === 'digital_products' && {
-          price: editorData.price.trim() || undefined,
-          preview_url: editorData.preview_url.trim() || undefined,
-          buy_url: editorData.buy_url.trim() || undefined,
-          product_features: editorData.product_features.length > 0 ? editorData.product_features : undefined,
+          ...(editorData.price.trim() && { price: editorData.price.trim() }),
+          ...(editorData.preview_url.trim() && { preview_url: editorData.preview_url.trim() }),
+          ...(editorData.buy_url.trim() && { buy_url: editorData.buy_url.trim() }),
+          ...(editorData.product_features.length > 0 && { product_features: editorData.product_features }),
         }),
       }
 
