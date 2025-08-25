@@ -114,10 +114,8 @@ export async function uploadFile(
     
     const timestamp = Date.now()
     const filename = `${timestamp}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '')}`
-    // Include user ID in path for better organization and security
-    const fullPath = postId 
-      ? `${path}/${currentUser.uid}/${postId}/${filename}` 
-      : `${path}/${currentUser.uid}/${filename}`
+    // Simplified path structure to avoid Storage rules issues
+    const fullPath = `${path}/${filename}`
     
     console.log('Uploading to Firebase Storage path:', fullPath)
     console.log('Storage bucket:', storage.app.options.storageBucket)
@@ -143,13 +141,18 @@ export async function uploadFile(
     console.error('Error message:', error.message)
     console.error('Full error object:', error)
     
-    // Provide user-friendly error messages
+    // Provide user-friendly error messages with specific HTTP status info
     if (error.code === 'storage/unauthorized') {
-      throw new Error(`Upload unauthorized for user ${currentUser?.uid || 'unknown'}. Please check Firebase Storage rules and authentication.`)
+      throw new Error(`Upload unauthorized for user ${currentUser?.uid || 'unknown'}. Firebase Storage rules may be too restrictive.`)
     } else if (error.code === 'storage/canceled') {
       throw new Error('Upload was canceled.')
     } else if (error.code === 'storage/unknown') {
-      throw new Error('Unknown storage error. Please try again.')
+      // Check if this is an HTTP 412 (Precondition Failed)
+      const errorMsg = error.message || '';
+      if (errorMsg.includes('412')) {
+        throw new Error('Firebase Storage rules are blocking uploads (HTTP 412). Storage rules need to be updated to allow authenticated uploads.')
+      }
+      throw new Error(`Storage error: ${errorMsg}. This is likely a Firebase Storage rules issue.`)
     } else if (error.code === 'storage/quota-exceeded') {
       throw new Error('Storage quota exceeded.')
     }

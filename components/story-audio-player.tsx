@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Play, Pause } from "lucide-react"
 import { motion } from "framer-motion"
 
@@ -12,6 +12,20 @@ interface StoryAudioPlayerProps {
 export function StoryAudioPlayer({ audioUrl, title }: StoryAudioPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null)
+  const [mounted, setMounted] = useState(false)
+
+  // Fix hydration issues
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted) {
+    return (
+      <div className="bg-black/60 text-white rounded-full p-4 backdrop-blur-sm">
+        <Play size={24} className="text-white ml-1" />
+      </div>
+    )
+  }
 
   const handlePlayPause = () => {
     console.log('Audio button clicked for:', title)
