@@ -1,9 +1,12 @@
+"use client"
+
 import { Search } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
+import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 
-// Sample AI stories data
-const aiStories = [
+// Fallback static AI stories data
+const aiStoriesFallback = [
   {
     id: 1,
     title: "The Digital Dreamer",
@@ -64,6 +67,16 @@ const aiStories = [
 const categories = ["All", "Sci-Fi", "Romance", "Drama", "Mystery", "Music", "Philosophy"]
 
 export default function AIStoriesPage() {
+  // Fetch all published posts from Firebase (including hero posts)
+  const { posts: firebaseStories, loading } = useFirebasePosts({ 
+    published: true 
+  })
+  
+  // Use Firebase stories if available, otherwise fallback to static
+  const aiStories = firebaseStories.length > 0 ? firebaseStories : aiStoriesFallback
+  
+  console.log('AI Stories page - Firebase stories:', firebaseStories.length, 'Total displayed:', aiStories.length)
+
   return (
     <main className="min-h-screen bg-white dark:bg-gray-900">
       {/* Hero Section */}
@@ -108,11 +121,11 @@ export default function AIStoriesPage() {
         <div className="container mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {aiStories.map((story) => (
-              <Link href={`/stories/${story.id}`} key={story.id} className="group">
+              <Link href={story.slug ? `/stories/${story.slug}` : `/stories/${story.id}`} key={story.id || story.title} className="group">
                 <div className="bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
                   <div className="relative h-48 overflow-hidden">
                     <Image
-                      src={story.image || "/placeholder.svg"}
+                      src={story.thumbnail_url || story.image || "/placeholder.svg"}
                       alt={story.title}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
@@ -127,8 +140,8 @@ export default function AIStoriesPage() {
                     </h3>
                     <p className="text-gray-600 dark:text-gray-300 mb-4">{story.excerpt}</p>
                     <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400">
-                      <span>{story.date}</span>
-                      <span>{story.readTime}</span>
+                      <span>{story.created_at ? new Date(story.created_at.seconds * 1000).toLocaleDateString() : story.date}</span>
+                      <span>{story.read_time ? `${story.read_time} min read` : story.readTime}</span>
                     </div>
                   </div>
                 </div>

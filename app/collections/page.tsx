@@ -104,9 +104,8 @@ export default function CollectionsPage() {
   const [selectedCategory, setSelectedCategory] = useState('All Collections')
   const [shareModalOpen, setShareModalOpen] = useState(false)
   
-  // Fetch real posts from Firebase database
+  // Fetch real posts from Firebase database - get ALL published stories including hero posts
   const { posts: allStories, loading: storiesLoading } = useFirebasePosts({ 
-    featured: true,
     published: true,
     limit: 50 // Get more stories for the collection page
   })
