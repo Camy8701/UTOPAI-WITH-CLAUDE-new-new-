@@ -291,7 +291,7 @@ export default function CollectionsPage() {
                 {/* Image section */}
                 <div className="relative overflow-hidden w-full h-64">
                   <Image
-                    src={story.thumbnail_url || story.image || "/placeholder.svg"}
+                    src={story.thumbnail_url || story.image || "/images/hero-ai-cinema.webp"}
                     alt={story.title}
                     width={600}
                     height={400}

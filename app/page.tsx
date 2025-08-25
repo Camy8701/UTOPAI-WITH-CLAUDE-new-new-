@@ -342,93 +342,105 @@ THE END`
 
       {/* Main Content */}
       <main>
-        {/* Featured Content - Dynamic Hero Section */}
+        {/* Featured Content - Hero Image with Buttons */}
         <AnimateInView className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          {(() => {
-            // Get the latest hero content type post, or fallback to any featured story
-            const heroPost = featuredStories.find(post => post.content_type === 'hero' && post.published) || 
-                            featuredStories.find(post => post.featured && post.published) ||
-                            featuredStories[0] ||
-                            featuredCollections[0]
-            
-            console.log('Hero post:', heroPost)
-            
-            return (
-              <div className="relative aspect-video overflow-hidden rounded-lg group">
-                <Image
-                  src={heroPost.thumbnail_url || heroPost.image || "/images/hero-ai-cinema.webp"}
-                  alt={heroPost.title}
-                  fill
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
-                  priority
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+          <div className="relative aspect-video overflow-hidden rounded-lg group">
+            {(() => {
+              // Try to get hero content, but with robust fallbacks
+              let heroPost = null;
+              let heroImage = "/images/hero-ai-cinema.webp"; // Default fallback
+              let heroTitle = "My Best Friend Used AI to Steal My Husband";
+              let heroDescription = "A thrilling story of betrayal, technology, and the fight for love";
+              
+              if (!storiesLoading && featuredStories && featuredStories.length > 0) {
+                // Try to find hero post first, then featured, then any post
+                heroPost = featuredStories.find(post => post.content_type === 'hero' && post.published) || 
+                          featuredStories.find(post => post.featured && post.published) ||
+                          featuredStories[0];
+                
+                if (heroPost) {
+                  heroImage = heroPost.thumbnail_url || heroPost.image || heroImage;
+                  heroTitle = heroPost.title || heroTitle;
+                  heroDescription = heroPost.excerpt || heroPost.description || heroDescription;
+                }
+              }
+              
+              console.log('Hero selection - Post:', heroPost, 'Image:', heroImage);
+              
+              return (
+                <>
+                  <Image
+                    src={heroImage}
+                    alt={heroTitle}
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    priority
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
 
-                {/* Title Overlay */}
-                <div className="absolute bottom-32 left-8 right-8 text-center">
-                  <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 drop-shadow-2xl">
-                    {heroPost.title}
-                  </h1>
-                  <p className="text-lg md:text-xl text-gray-200 drop-shadow-lg">
-                    {heroPost.excerpt || heroPost.description || "A captivating AI story"}
-                  </p>
-                </div>
+                  {/* Title Overlay */}
+                  <div className="absolute bottom-32 left-8 right-8 text-center">
+                    <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 drop-shadow-2xl">
+                      {heroTitle}
+                    </h1>
+                    <p className="text-lg md:text-xl text-gray-200 drop-shadow-lg">
+                      {heroDescription}
+                    </p>
+                  </div>
 
-                {/* Action Buttons */}
-                <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-4">
-                  <motion.button
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-2xl"
-                    whileHover={{ scale: 1.05, y: -2, boxShadow: "0 20px 40px rgba(59, 130, 246, 0.4)" }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ duration: 0.2 }}
-                    onClick={() => {
-                      if (typeof window !== 'undefined') {
-                        if (heroPost.slug) {
-                          console.log('Opening hero story with slug:', heroPost.slug)
-                          window.open(`/stories/${heroPost.slug}`, '_blank')
-                        } else {
-                          // Fallback to modal for static content
-                          console.log('No slug found, using modal for hero story')
-                          setSelectedStory(heroPost)
-                          setStoryModalOpen(true)
+                  {/* Action Buttons */}
+                  <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-4">
+                    <motion.button
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-2xl"
+                      whileHover={{ scale: 1.05, y: -2, boxShadow: "0 20px 40px rgba(59, 130, 246, 0.4)" }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                      onClick={() => {
+                        if (typeof window !== 'undefined') {
+                          if (heroPost && heroPost.slug) {
+                            console.log('Opening hero story with slug:', heroPost.slug)
+                            window.open(`/stories/${heroPost.slug}`, '_blank')
+                          } else {
+                            // Fallback to static content modal
+                            setSelectedStory(featuredCollections[0])
+                            setStoryModalOpen(true)
+                          }
                         }
-                      }
-                    }}
-                  >
-                    Read
-                  </motion.button>
+                      }}
+                    >
+                      Read
+                    </motion.button>
 
-                  <motion.button
-                    className="bg-red-500 hover:bg-red-600 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-2xl"
-                    whileHover={{ scale: 1.05, y: -2, boxShadow: "0 20px 40px rgba(239, 68, 68, 0.4)" }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ duration: 0.2 }}
-                    onClick={() => {
-                      console.log('Hero post for audio:', heroPost)
-                      console.log('Audio URL:', heroPost.audio_url)
-                      
-                      // Check if post has audio file first
-                      if (heroPost.audio_url && heroPost.audio_url.trim()) {
-                        setCurrentAudio({
-                          url: heroPost.audio_url,
-                          title: heroPost.title,
-                          description: heroPost.excerpt || heroPost.description || 'Listen to this story'
-                        })
-                        setAudioPlayerOpen(true)
-                      } else {
-                        console.log('No audio URL found for hero post')
-                        // Fallback to static content audio handling
-                        handleStoryAction(heroPost, "listen")
-                      }
-                    }}
-                  >
-                    Listen
-                  </motion.button>
-                </div>
-              </div>
-            )
-          })()}
+                    <motion.button
+                      className="bg-red-500 hover:bg-red-600 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-2xl"
+                      whileHover={{ scale: 1.05, y: -2, boxShadow: "0 20px 40px rgba(239, 68, 68, 0.4)" }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                      onClick={() => {
+                        console.log('Hero Listen button clicked for:', heroTitle)
+                        
+                        // Check if Firebase post has audio file
+                        if (heroPost && heroPost.audio_url && heroPost.audio_url.trim()) {
+                          setCurrentAudio({
+                            url: heroPost.audio_url,
+                            title: heroPost.title,
+                            description: heroPost.excerpt || heroPost.description || 'Listen to this story'
+                          })
+                          setAudioPlayerOpen(true)
+                        } else {
+                          // Fallback to static content audio handling
+                          handleStoryAction(featuredCollections[0], "listen")
+                        }
+                      }}
+                    >
+                      Listen
+                    </motion.button>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
         </AnimateInView>
 
         {/* Ad Banner */}
@@ -499,7 +511,7 @@ THE END`
                       {/* Image section */}
                       <div className="relative overflow-hidden w-full h-64" style={{ aspectRatio: "3/2" }}>
                         <Image
-                          src={post.thumbnail_url || post.image || "/placeholder.svg"}
+                          src={post.thumbnail_url || post.image || "/images/hero-ai-cinema.webp"}
                           alt={post.title}
                           width={600}
                           height={400}

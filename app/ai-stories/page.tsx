@@ -125,7 +125,7 @@ export default function AIStoriesPage() {
                 <div className="bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
                   <div className="relative h-48 overflow-hidden">
                     <Image
-                      src={story.thumbnail_url || story.image || "/placeholder.svg"}
+                      src={story.thumbnail_url || story.image || "/images/hero-ai-cinema.webp"}
                       alt={story.title}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
