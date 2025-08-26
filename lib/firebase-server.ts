@@ -1,0 +1,210 @@
+import { initializeApp, getApps, cert } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
+import { getFirestore } from 'firebase-admin/firestore'
+
+// Initialize Firebase Admin SDK
+const adminConfig = {
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  privateKey: process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
+}
+
+// Check if we have valid admin credentials
+const hasValidAdminCredentials = 
+  process.env.FIREBASE_ADMIN_PRIVATE_KEY && 
+  process.env.FIREBASE_ADMIN_CLIENT_EMAIL &&
+  process.env.FIREBASE_ADMIN_PRIVATE_KEY.includes('BEGIN PRIVATE KEY') &&
+  !process.env.FIREBASE_ADMIN_PRIVATE_KEY.includes('PLACEHOLDER')
+
+// Initialize admin app only if we have valid credentials
+let adminApp: any = null
+let adminAuth: any = null
+let adminDb: any = null
+
+if (hasValidAdminCredentials) {
+  try {
+    adminApp = getApps().length === 0 
+      ? initializeApp({
+          credential: cert(adminConfig),
+          projectId: adminConfig.projectId,
+        })
+      : getApps()[0]
+
+    adminAuth = getAuth(adminApp)
+    adminDb = getFirestore(adminApp)
+  } catch (error) {
+    console.warn('Failed to initialize Firebase Admin SDK:', error)
+  }
+} else {
+  console.warn('Firebase Admin SDK not initialized - missing valid credentials')
+}
+
+export { adminAuth, adminDb }
+
+// Admin role and permissions system
+export type AdminRole = 'super_admin' | 'admin' | 'editor' | 'moderator'
+
+export interface AdminUser {
+  uid: string
+  email: string
+  displayName: string
+  role: AdminRole
+  permissions: string[]
+  isActive: boolean
+  createdAt: string
+  lastLoginAt?: string
+}
+
+export const ROLE_PERMISSIONS: Record<AdminRole, string[]> = {
+  super_admin: [
+    'content.*',
+    'users.*',
+    'admin.*',
+    'settings.*',
+    'analytics.*',
+    'media.*',
+    'stories.*',
+  ],
+  admin: [
+    'content.create',
+    'content.edit',
+    'content.delete',
+    'content.publish',
+    'content.moderate',
+    'users.view',
+    'users.edit',
+    'users.ban',
+    'admin.view',
+    'admin.create',
+    'admin.edit',
+    'settings.view',
+    'settings.edit',
+    'analytics.view',
+    'analytics.export',
+    'media.*',
+    'stories.*',
+  ],
+  editor: [
+    'content.create',
+    'content.edit',
+    'content.publish',
+    'content.moderate',
+    'users.view',
+    'analytics.view',
+    'media.upload',
+    'media.manage',
+    'stories.*',
+  ],
+  moderator: [
+    'content.moderate',
+    'users.view',
+    'users.ban',
+    'analytics.view',
+    'media.upload',
+    'stories.view',
+    'stories.approve',
+    'stories.reject',
+  ],
+}
+
+// Check if user has admin privileges
+export async function getAdminUser(uid: string): Promise<AdminUser | null> {
+  if (!adminDb) {
+    console.warn('Admin DB not available - Firebase Admin SDK not initialized')
+    return null
+  }
+  
+  try {
+    const adminDoc = await adminDb.collection('admins').doc(uid).get()
+    
+    if (!adminDoc.exists) {
+      return null
+    }
+    
+    const adminData = adminDoc.data() as Omit<AdminUser, 'uid'>
+    return {
+      uid,
+      ...adminData,
+    }
+  } catch (error) {
+    console.error('Error fetching admin user:', error)
+    return null
+  }
+}
+
+// Create admin user
+export async function createAdminUser(
+  uid: string,
+  email: string,
+  displayName: string,
+  role: AdminRole
+): Promise<void> {
+  if (!adminDb) {
+    throw new Error('Admin DB not available - Firebase Admin SDK not initialized')
+  }
+  
+  const adminUser: Omit<AdminUser, 'uid'> = {
+    email,
+    displayName,
+    role,
+    permissions: ROLE_PERMISSIONS[role],
+    isActive: true,
+    createdAt: new Date().toISOString(),
+  }
+  
+  await adminDb.collection('admins').doc(uid).set(adminUser)
+}
+
+// Update admin user's last login
+export async function updateAdminLastLogin(uid: string): Promise<void> {
+  if (!adminDb) {
+    console.warn('Cannot update last login - Admin DB not available')
+    return
+  }
+  
+  await adminDb.collection('admins').doc(uid).update({
+    lastLoginAt: new Date().toISOString(),
+  })
+}
+
+// Check if user has specific permission
+export function hasPermission(adminUser: AdminUser, permission: string): boolean {
+  // Super admin has all permissions
+  if (adminUser.role === 'super_admin') {
+    return true
+  }
+  
+  // Check for wildcard permissions
+  const wildcardPermissions = adminUser.permissions.filter(p => p.endsWith('.*'))
+  for (const wildcardPerm of wildcardPermissions) {
+    const prefix = wildcardPerm.slice(0, -2) // Remove .*
+    if (permission.startsWith(prefix + '.')) {
+      return true
+    }
+  }
+  
+  // Check exact permission match
+  return adminUser.permissions.includes(permission)
+}
+
+// Verify JWT token and get admin user
+export async function verifyAdminToken(token: string): Promise<AdminUser | null> {
+  if (!adminAuth) {
+    console.warn('Cannot verify admin token - Firebase Admin SDK not initialized')
+    return null
+  }
+  
+  try {
+    const decodedToken = await adminAuth.verifyIdToken(token)
+    const adminUser = await getAdminUser(decodedToken.uid)
+    
+    if (!adminUser || !adminUser.isActive) {
+      return null
+    }
+    
+    return adminUser
+  } catch (error) {
+    console.error('Error verifying admin token:', error)
+    return null
+  }
+}
