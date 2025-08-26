@@ -82,14 +82,8 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
         setProfile(newProfile)
       }
       
-      // Check if user is admin and set admin access
-      if (user.email === 'utopaiblog@gmail.com') {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('isAdminLoggedIn', 'true')
-          localStorage.setItem('adminEmail', user.email)
-          localStorage.setItem('adminLoginTime', new Date().toISOString())
-        }
-      }
+      // Admin privileges are now handled separately through server-side verification
+      // No client-side admin checks for security
     } catch (error) {
       console.error('Error loading user profile:', error)
       setLoading(false)
@@ -163,12 +157,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
 
   const signOut = async () => {
     try {
-      // Clear admin session first
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('isAdminLoggedIn')
-        localStorage.removeItem('adminEmail')
-        localStorage.removeItem('adminLoginTime')
-      }
+      // Admin session is now handled server-side via cookies
       
       await firebaseSignOut(auth)
       setProfile(null)

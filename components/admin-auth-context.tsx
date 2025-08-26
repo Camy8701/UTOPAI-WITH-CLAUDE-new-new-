@@ -166,42 +166,10 @@ const ROLE_PERMISSIONS: Record<AdminRole, (keyof AdminPermissions)[]> = {
   ],
 }
 
-// Admin credentials with the specified email
-const ADMIN_CREDENTIALS = {
-  "utopaiblog@gmail.com": {
-    password: "Admin123!",
-    role: "super_admin" as AdminRole,
-    name: "Super Admin",
-    twoFactor: null,
-    description: "Full system access with all permissions",
-  },
-  "editor@utopai.com": {
-    password: "editor123",
-    role: "editor" as AdminRole,
-    name: "Content Editor",
-    twoFactor: null,
-    description: "Content management and basic analytics",
-  },
-  "moderator@utopai.com": {
-    password: "moderator123",
-    role: "moderator" as AdminRole,
-    name: "Content Moderator",
-    twoFactor: null,
-    description: "Content moderation and basic analytics",
-  },
-}
-
-// Mock admin users for demonstration
-const MOCK_ADMIN_USERS: AdminUser[] = Object.entries(ADMIN_CREDENTIALS).map(([email, cred], index) => ({
-  id: `admin-${index + 1}`,
-  email,
-  name: cred.name,
-  role: cred.role,
-  permissions: ROLE_PERMISSIONS[cred.role],
-  isActive: true,
-  createdAt: "2024-01-01T00:00:00Z",
-  lastLogin: new Date().toISOString(),
-}))
+// Import Firebase auth for secure authentication
+import { useFirebaseAuth } from './firebase-auth-provider'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { auth } from '@/lib/firebase'
 
 export function useAdminAuth() {
   const context = useContext(AdminAuthContext)
@@ -217,36 +185,30 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
-  // Load admin user from localStorage on mount
+  // Check admin session on mount
   useEffect(() => {
-    const loadAdminUser = () => {
+    const checkAdminSession = async () => {
       try {
-        const savedAdminUser = localStorage.getItem("adminUser")
-        const savedAdminLoginStatus = localStorage.getItem("isAdminLoggedIn") === "true"
-        const adminSessionExpiry = localStorage.getItem("adminSessionExpiry")
-
-        if (savedAdminUser && savedAdminLoginStatus && adminSessionExpiry) {
-          const expiryTime = new Date(adminSessionExpiry)
-          const now = new Date()
-
-          if (now < expiryTime) {
-            const userData = JSON.parse(savedAdminUser)
-            setAdminUser(userData)
+        const response = await fetch('/api/admin/verify', {
+          method: 'GET',
+          credentials: 'include'
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          if (data.success && data.adminUser) {
+            setAdminUser(data.adminUser)
             setIsAdminLoggedIn(true)
-          } else {
-            // Session expired
-            adminLogout()
           }
         }
       } catch (error) {
-        console.error("Error loading admin user:", error)
-        adminLogout()
+        console.error('Error checking admin session:', error)
       } finally {
         setIsLoading(false)
       }
     }
 
-    loadAdminUser()
+    checkAdminSession()
   }, [])
 
   const adminLogin = async (
@@ -257,65 +219,72 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     try {
       setIsLoading(true)
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+      // First, authenticate with Firebase Auth
+      const userCredential = await signInWithEmailAndPassword(auth, email, password)
+      const idToken = await userCredential.user.getIdToken()
 
-      // Find admin user
-      const foundAdmin = MOCK_ADMIN_USERS.find(
-        (admin) => admin.email.toLowerCase() === email.toLowerCase() && admin.isActive,
-      )
+      // Then check admin privileges via API
+      const response = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ idToken }),
+      })
 
-      if (!foundAdmin) {
-        return { success: false, error: "Invalid credentials or account not found" }
+      const data = await response.json()
+
+      if (!data.success) {
+        return { success: false, error: data.error || 'Authentication failed' }
       }
 
-      // Validate credentials
-      const credentials = ADMIN_CREDENTIALS[email as keyof typeof ADMIN_CREDENTIALS]
-      if (!credentials || password !== credentials.password) {
-        return { success: false, error: "Invalid credentials" }
-      }
-
-      // Check 2FA requirement
-      if (credentials.twoFactor && !twoFactorCode) {
-        return { success: false, requiresTwoFactor: true }
-      }
-
-      if (credentials.twoFactor && twoFactorCode !== credentials.twoFactor) {
-        return { success: false, error: "Invalid 2FA code" }
-      }
-
-      // Update last login
-      const updatedAdmin = {
-        ...foundAdmin,
-        lastLogin: new Date().toISOString(),
-      }
-
-      // Set session expiry (24 hours)
-      const sessionExpiry = new Date()
-      sessionExpiry.setHours(sessionExpiry.getHours() + 24)
-
-      setAdminUser(updatedAdmin)
+      // Set admin user state
+      setAdminUser(data.adminUser)
       setIsAdminLoggedIn(true)
-      localStorage.setItem("adminUser", JSON.stringify(updatedAdmin))
-      localStorage.setItem("isAdminLoggedIn", "true")
-      localStorage.setItem("adminSessionExpiry", sessionExpiry.toISOString())
 
       return { success: true }
-    } catch (error) {
-      console.error("Admin login error:", error)
-      return { success: false, error: "Login failed. Please try again." }
+    } catch (error: any) {
+      console.error('Admin login error:', error)
+      
+      // Provide user-friendly error messages
+      if (error.code === 'auth/user-not-found') {
+        return { success: false, error: 'No account found with this email address.' }
+      } else if (error.code === 'auth/wrong-password') {
+        return { success: false, error: 'Incorrect password. Please try again.' }
+      } else if (error.code === 'auth/too-many-requests') {
+        return { success: false, error: 'Too many failed login attempts. Please try again later.' }
+      } else {
+        return { success: false, error: error.message || 'Login failed. Please try again.' }
+      }
     } finally {
       setIsLoading(false)
     }
   }
 
-  const adminLogout = () => {
-    setAdminUser(null)
-    setIsAdminLoggedIn(false)
-    localStorage.removeItem("adminUser")
-    localStorage.removeItem("isAdminLoggedIn")
-    localStorage.removeItem("adminSessionExpiry")
-    router.push("/admin/login")
+  const adminLogout = async () => {
+    try {
+      // Clear server-side session
+      await fetch('/api/admin/auth', {
+        method: 'DELETE',
+        credentials: 'include'
+      })
+      
+      // Clear client-side state
+      setAdminUser(null)
+      setIsAdminLoggedIn(false)
+      
+      // Sign out from Firebase Auth
+      await auth.signOut()
+      
+      router.push('/admin/login')
+    } catch (error) {
+      console.error('Admin logout error:', error)
+      // Force logout even if API call fails
+      setAdminUser(null)
+      setIsAdminLoggedIn(false)
+      router.push('/admin/login')
+    }
   }
 
   const hasPermission = (permission: keyof AdminPermissions): boolean => {
@@ -337,14 +306,26 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     if (!adminUser) return
 
     try {
-      // In a real app, this would fetch fresh user data from the API
-      const updatedAdmin = MOCK_ADMIN_USERS.find((admin) => admin.id === adminUser.id)
-      if (updatedAdmin) {
-        setAdminUser(updatedAdmin)
-        localStorage.setItem("adminUser", JSON.stringify(updatedAdmin))
+      const response = await fetch('/api/admin/verify', {
+        method: 'GET',
+        credentials: 'include'
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        if (data.success && data.adminUser) {
+          setAdminUser(data.adminUser)
+        } else {
+          // Session invalid, logout
+          adminLogout()
+        }
+      } else {
+        // Session invalid, logout
+        adminLogout()
       }
     } catch (error) {
-      console.error("Error refreshing admin user:", error)
+      console.error('Error refreshing admin user:', error)
+      adminLogout()
     }
   }
 
@@ -366,21 +347,26 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     currentPassword: string,
     newPassword: string,
   ): Promise<{ success: boolean; error?: string }> => {
-    if (!adminUser) return { success: false, error: "Not authenticated" }
+    if (!adminUser) return { success: false, error: 'Not authenticated' }
 
     try {
-      // Validate current password
-      const credentials = ADMIN_CREDENTIALS[adminUser.email as keyof typeof ADMIN_CREDENTIALS]
-      if (!credentials || currentPassword !== credentials.password) {
-        return { success: false, error: "Current password is incorrect" }
+      const response = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      })
+      
+      const data = await response.json()
+      return {
+        success: data.success,
+        error: data.error
       }
-
-      // In a real app, this would update the password in the database
-      // For this demo, we'll just simulate success
-      return { success: true }
     } catch (error) {
-      console.error("Error changing password:", error)
-      return { success: false, error: "Failed to change password" }
+      console.error('Error changing password:', error)
+      return { success: false, error: 'Failed to change password' }
     }
   }
 
