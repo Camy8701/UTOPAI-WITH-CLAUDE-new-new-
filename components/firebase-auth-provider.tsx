@@ -41,6 +41,13 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // Check if Firebase auth is available
+    if (!auth) {
+      console.warn('🚫 Firebase auth not available - authentication disabled')
+      setLoading(false)
+      return
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUser(user)
       
@@ -58,6 +65,12 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   }, [])
 
   const loadUserProfile = async (user: User) => {
+    if (!db) {
+      console.warn('🚫 Firestore not available - skipping profile load')
+      setLoading(false)
+      return
+    }
+    
     try {
       const profileRef = doc(db, 'users', user.uid)
       const profileSnap = await getDoc(profileRef)
@@ -91,6 +104,10 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   }
 
   const signInWithGoogle = async () => {
+    if (!auth) {
+      throw new Error('Authentication is not available. Please check Firebase configuration.')
+    }
+    
     try {
       setLoading(true)
       const provider = new GoogleAuthProvider()
@@ -104,6 +121,10 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   }
 
   const signInWithEmail = async (email: string, password: string) => {
+    if (!auth) {
+      throw new Error('Authentication is not available. Please check Firebase configuration.')
+    }
+    
     try {
       setLoading(true)
       await signInWithEmailAndPassword(auth, email, password)
@@ -126,6 +147,10 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   }
 
   const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
+    if (!auth) {
+      throw new Error('Authentication is not available. Please check Firebase configuration.')
+    }
+    
     try {
       setLoading(true)
       const userCredential = await createUserWithEmailAndPassword(auth, email, password)
@@ -156,6 +181,10 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   }
 
   const signOut = async () => {
+    if (!auth) {
+      throw new Error('Authentication is not available. Please check Firebase configuration.')
+    }
+    
     try {
       // Admin session is now handled server-side via cookies
       

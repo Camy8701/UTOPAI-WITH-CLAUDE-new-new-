@@ -5,15 +5,33 @@ import { getStorage, connectStorageEmulator } from 'firebase/storage'
 
 // Check if Firebase is properly configured
 const isFirebaseConfigured = () => {
-  return !!(
+  const hasAllVars = !!(
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID &&
     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET &&
     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID &&
-    process.env.NEXT_PUBLIC_FIREBASE_APP_ID &&
-    process.env.NEXT_PUBLIC_FIREBASE_API_KEY.includes('AIza') // Check for real API key
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID
   )
+  
+  const hasValidApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.includes('AIza')
+  
+  // Debug logging for troubleshooting
+  if (typeof window !== 'undefined') {
+    console.log('🔍 Firebase Environment Variables Check:', {
+      hasApiKey: !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+      apiKeyPrefix: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.substring(0, 6) || 'undefined',
+      hasAuthDomain: !!process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+      hasProjectId: !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+      hasStorageBucket: !!process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+      hasMessagingSenderId: !!process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+      hasAppId: !!process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+      hasValidApiKey,
+      allVariablesPresent: hasAllVars
+    })
+  }
+  
+  return hasAllVars && hasValidApiKey
 }
 
 // Firebase configuration with fallbacks
@@ -44,21 +62,25 @@ let storage: any = null
 try {
   if (isFirebaseConfigured()) {
     console.log('🔥 Initializing Firebase with production config')
+    console.log('🔑 API Key (first 10 chars):', process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.substring(0, 10))
     app = initializeApp(firebaseConfig)
     auth = getAuth(app)
     db = getFirestore(app)
     storage = getStorage(app)
+    console.log('✅ Firebase initialized successfully')
   } else {
-    console.warn('⚠️  Firebase not configured. Running in demo mode.')
-    // Initialize with demo config but don't export active services
-    app = initializeApp(firebaseConfig)
-    auth = null // Don't provide auth in demo mode
-    db = null   // Don't provide db in demo mode  
-    storage = null // Don't provide storage in demo mode
+    console.warn('⚠️  Firebase not properly configured. Missing or invalid environment variables.')
+    console.warn('🚫 Authentication will not work without proper Firebase configuration.')
+    // Don't initialize Firebase at all if config is invalid
+    app = null
+    auth = null
+    db = null  
+    storage = null
   }
 } catch (error) {
   console.error('❌ Firebase initialization failed:', error)
   // Fallback to null services
+  app = null
   auth = null
   db = null
   storage = null
