@@ -2,26 +2,54 @@ import { initializeApp, getApps, cert } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 
-// Initialize Firebase Admin SDK
+// Securely decode Base64 encoded private key
+function getPrivateKey(): string | undefined {
+  const base64Key = process.env.FIREBASE_ADMIN_PRIVATE_KEY_BASE64
+  const rawKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY
+  
+  if (base64Key) {
+    try {
+      // Decode from Base64 for secure storage
+      return Buffer.from(base64Key, 'base64').toString('utf-8')
+    } catch (error) {
+      console.error('Failed to decode Base64 private key:', error)
+      return undefined
+    }
+  }
+  
+  // Fallback to raw key (deprecated, less secure)
+  if (rawKey && !rawKey.includes('PLACEHOLDER')) {
+    console.warn('⚠️  Using raw private key - consider migrating to Base64 encoded storage')
+    return rawKey.replace(/\\n/g, '\n')
+  }
+  
+  return undefined
+}
+
+// Initialize Firebase Admin SDK with secure key handling
 const adminConfig = {
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  privateKey: process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  privateKey: getPrivateKey(),
   clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
 }
 
 // Check if we have valid admin credentials
-const hasValidAdminCredentials = 
-  process.env.FIREBASE_ADMIN_PRIVATE_KEY && 
-  process.env.FIREBASE_ADMIN_CLIENT_EMAIL &&
-  process.env.FIREBASE_ADMIN_PRIVATE_KEY.includes('BEGIN PRIVATE KEY') &&
-  !process.env.FIREBASE_ADMIN_PRIVATE_KEY.includes('PLACEHOLDER')
+const hasValidAdminCredentials = () => {
+  const privateKey = getPrivateKey()
+  return !!(
+    privateKey &&
+    process.env.FIREBASE_ADMIN_CLIENT_EMAIL &&
+    privateKey.includes('BEGIN PRIVATE KEY') &&
+    !privateKey.includes('PLACEHOLDER')
+  )
+}
 
 // Initialize admin app only if we have valid credentials
 let adminApp: any = null
 let adminAuth: any = null
 let adminDb: any = null
 
-if (hasValidAdminCredentials) {
+if (hasValidAdminCredentials()) {
   try {
     adminApp = getApps().length === 0 
       ? initializeApp({
