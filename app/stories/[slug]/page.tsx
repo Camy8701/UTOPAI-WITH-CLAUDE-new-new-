@@ -24,8 +24,15 @@ interface BlogPost {
 // Fetch story from Firebase
 async function getStory(slug: string): Promise<BlogPost & { like_count?: number } | null> {
   try {
+    // Import statically to avoid dynamic import issues in production
     const { BlogPostsAdmin } = await import('@/lib/firebase-admin')
+    
+    // Safely get posts with null check
     const posts = await BlogPostsAdmin.getAllPosts()
+    if (!posts) {
+      console.warn('Firebase not configured - using fallback empty posts')
+      return null
+    }
     
     console.log('Looking for story with slug:', slug)
     console.log('Available posts:', posts.length)

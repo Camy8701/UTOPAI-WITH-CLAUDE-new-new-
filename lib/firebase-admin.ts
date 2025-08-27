@@ -288,6 +288,12 @@ export class BlogPostsAdmin {
 
   static async getAllPosts(): Promise<BlogPost[]> {
     try {
+      // Check if Firebase is properly initialized
+      if (!db) {
+        console.warn('Firebase not configured - returning empty posts array')
+        return []
+      }
+      
       const postsRef = collection(db, 'blog_posts')
       // Simple query without compound indexes to avoid index requirement
       const q = query(postsRef, orderBy('created_at', 'desc'))
@@ -305,6 +311,12 @@ export class BlogPostsAdmin {
 
   static async getPostsByCategory(category: string): Promise<BlogPost[]> {
     try {
+      // Check if Firebase is properly initialized
+      if (!db) {
+        console.warn('Firebase not configured - returning empty posts array')
+        return []
+      }
+      
       const postsRef = collection(db, 'blog_posts')
       // Simple query to avoid compound index requirement
       const q = query(
