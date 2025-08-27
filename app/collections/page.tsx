@@ -142,7 +142,7 @@ export default function CollectionsPage() {
     if (searchQuery.trim()) {
       filtered = filtered.filter(story => 
         story.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        story.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        ('description' in story ? story.description : story.excerpt || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.content.toLowerCase().includes(searchQuery.toLowerCase())
       )
     }
@@ -155,7 +155,7 @@ export default function CollectionsPage() {
       // Add other category filters as needed
     }
     
-    setFilteredStories(filtered)
+    setFilteredStories(filtered as any)
   }, [searchQuery, selectedCategory, allStories, storiesLoading])
 
   const handleShare = (title: string, description: string) => {
@@ -291,7 +291,7 @@ export default function CollectionsPage() {
                 {/* Image section */}
                 <div className="relative overflow-hidden w-full h-64">
                   <Image
-                    src={story.thumbnail_url || story.image || "/images/hero-ai-cinema.webp"}
+                    src={(story as any).thumbnail_url || (story as any).image || "/images/hero-ai-cinema.webp"}
                     alt={story.title}
                     width={600}
                     height={400}
@@ -310,12 +310,12 @@ export default function CollectionsPage() {
                 <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
                   <div className="flex-1">
                     <div className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 font-semibold">
-                      📅 {story.created_at ? new Date(story.created_at.seconds * 1000).toLocaleDateString() : story.date}
+                      📅 {(story as any).created_at ? new Date((story as any).created_at.seconds * 1000).toLocaleDateString() : (story as any).date}
                     </div>
                     <h3 className="text-xl font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors dark:text-white">
                       {story.title}
                     </h3>
-                    <p className="text-gray-600 dark:text-gray-300">{story.excerpt || story.description}</p>
+                    <p className="text-gray-600 dark:text-gray-300">{(story as any).excerpt || (story as any).description}</p>
                   </div>
 
                   <div className="flex gap-3 flex-wrap pt-2">
@@ -326,8 +326,8 @@ export default function CollectionsPage() {
                       transition={{ duration: 0.2 }}
                       onClick={() => {
                         // For Firebase posts, use proper routing; for static content, use modal
-                        if (story.slug && typeof window !== 'undefined') {
-                          window.open(`/stories/${story.slug}`, '_blank')
+                        if ((story as any).slug && typeof window !== 'undefined') {
+                          window.open(`/stories/${(story as any).slug}`, '_blank')
                         } else {
                           handleStoryAction(story, "read")
                         }

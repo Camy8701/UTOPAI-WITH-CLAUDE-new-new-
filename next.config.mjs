@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Temporarily ignore TypeScript errors for deployment
   typescript: {
     ignoreBuildErrors: true,
   },

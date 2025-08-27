@@ -121,17 +121,17 @@ export default function AIStoriesPage() {
         <div className="container mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {aiStories.map((story) => (
-              <Link href={story.slug ? `/stories/${story.slug}` : `/stories/${story.id}`} key={story.id || story.title} className="group">
+              <Link href={'slug' in story && story.slug ? `/stories/${story.slug}` : `/stories/${'id' in story ? story.id : (story as any).id}`} key={('id' in story ? story.id : (story as any).id) || story.title} className="group">
                 <div className="bg-white dark:bg-gray-800 rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
                   <div className="relative h-48 overflow-hidden">
                     <Image
-                      src={story.thumbnail_url || story.image || "/images/hero-ai-cinema.webp"}
+                      src={('thumbnail_url' in story ? story.thumbnail_url : null) || ('image' in story ? story.image : null) || "/images/hero-ai-cinema.webp"}
                       alt={story.title}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute top-2 left-2 bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded">
-                      {story.category}
+                      {'content_type' in story ? story.content_type : ('category' in story ? story.category : 'AI Story')}
                     </div>
                   </div>
                   <div className="p-4">
@@ -140,8 +140,18 @@ export default function AIStoriesPage() {
                     </h3>
                     <p className="text-gray-600 dark:text-gray-300 mb-4">{story.excerpt}</p>
                     <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400">
-                      <span>{story.created_at ? new Date(story.created_at.seconds * 1000).toLocaleDateString() : story.date}</span>
-                      <span>{story.read_time ? `${story.read_time} min read` : story.readTime}</span>
+                      <span>
+                        {'created_at' in story && story.created_at 
+                          ? new Date((story.created_at as any).seconds * 1000).toLocaleDateString() 
+                          : ('date' in story ? story.date : 'Recent')
+                        }
+                      </span>
+                      <span>
+                        {'read_time' in story && story.read_time 
+                          ? `${story.read_time} min read` 
+                          : ('readTime' in story ? story.readTime : '5 min read')
+                        }
+                      </span>
                     </div>
                   </div>
                 </div>
