@@ -21,13 +21,15 @@ const isFirebaseConfigured = () => {
     console.log('🔍 Firebase Environment Variables Check:', {
       hasApiKey: !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
       apiKeyPrefix: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.substring(0, 6) || 'undefined',
+      apiKeyFull: process.env.NEXT_PUBLIC_FIREBASE_API_KEY, // Full key for debugging restrictions
       hasAuthDomain: !!process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
       hasProjectId: !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
       hasStorageBucket: !!process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
       hasMessagingSenderId: !!process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
       hasAppId: !!process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
       hasValidApiKey,
-      allVariablesPresent: hasAllVars
+      allVariablesPresent: hasAllVars,
+      currentDomain: window.location.hostname
     })
   }
   
