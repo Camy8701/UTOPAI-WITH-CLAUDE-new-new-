@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { adminAuth } from '@/lib/firebase-server'
+import { checkRateLimit, createRateLimitErrorResponse, createRateLimitHeaders } from '@/lib/rate-limiter'
 
 // Protected admin routes that require authentication
 const PROTECTED_ADMIN_ROUTES = [
@@ -21,6 +22,12 @@ const PROTECTED_ADMIN_API_ROUTES = [
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Apply rate limiting to API routes first
+  if (pathname.startsWith('/api/')) {
+    const rateLimitResult = await handleAPIRateLimit(request)
+    if (rateLimitResult) return rateLimitResult
+  }
 
   // Check if this is a protected admin route
   if (PROTECTED_ADMIN_ROUTES.some(route => pathname.startsWith(route)) && pathname !== '/admin/login') {
@@ -53,6 +60,44 @@ export async function middleware(request: NextRequest) {
   }
 
   return NextResponse.next()
+}
+
+/**
+ * Handle API rate limiting
+ */
+async function handleAPIRateLimit(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Skip rate limiting for OPTIONS requests (CORS preflight)
+  if (request.method === 'OPTIONS') {
+    return null
+  }
+
+  // Determine rate limit type based on endpoint
+  let rateLimitType: keyof typeof import('@/lib/rate-limiter').RATE_LIMIT_CONFIGS = 'api'
+  
+  if (pathname.includes('/auth')) {
+    rateLimitType = 'auth'
+  } else if (pathname.startsWith('/api/admin/')) {
+    rateLimitType = 'admin'
+  } else if (pathname.includes('/contact') || pathname.includes('/submit')) {
+    rateLimitType = 'form'
+  } else if (pathname.includes('/quiz/')) {
+    rateLimitType = 'quiz'
+  } else if (request.method === 'GET' && !pathname.includes('/admin')) {
+    rateLimitType = 'public'
+  }
+
+  // Check rate limit
+  const rateLimitResult = checkRateLimit(request, pathname, rateLimitType)
+  
+  if (!rateLimitResult.success) {
+    console.warn(`🚫 Rate limit exceeded: ${rateLimitType} - ${pathname}`)
+    return createRateLimitErrorResponse(rateLimitResult)
+  }
+
+  // Rate limit passed, continue processing
+  return null
 }
 
 /**
