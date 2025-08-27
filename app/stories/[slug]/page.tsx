@@ -24,21 +24,37 @@ interface BlogPost {
 // Fetch story from Firebase
 async function getStory(slug: string): Promise<BlogPost & { like_count?: number } | null> {
   try {
-    // Import statically to avoid dynamic import issues in production
+    // Import Firebase admin functions
     const { BlogPostsAdmin } = await import('@/lib/firebase-admin')
     
-    // Safely get posts with null check
-    const posts = await BlogPostsAdmin.getAllPosts()
-    if (!posts) {
-      console.warn('Firebase not configured - using fallback empty posts')
+    // Check if we have a valid slug
+    if (!slug || typeof slug !== 'string') {
+      console.warn('Invalid slug provided:', slug)
+      return null
+    }
+    
+    // Safely get posts with comprehensive error handling
+    let posts: any[] = []
+    try {
+      posts = await BlogPostsAdmin.getAllPosts()
+    } catch (fetchError) {
+      console.error('Error fetching posts from Firebase:', fetchError)
+      return null
+    }
+    
+    if (!posts || !Array.isArray(posts)) {
+      console.warn('No posts available or invalid posts data')
       return null
     }
     
     console.log('Looking for story with slug:', slug)
     console.log('Available posts:', posts.length)
     
-    // Find the post by slug
-    const post = posts.find(p => p.slug === slug && p.published === true)
+    // Find the post by slug with better filtering
+    const post = posts.find(p => {
+      if (!p || typeof p !== 'object') return false
+      return p.slug === slug && p.published === true
+    })
     
     if (!post) {
       console.log('Post not found for slug:', slug)
@@ -46,21 +62,21 @@ async function getStory(slug: string): Promise<BlogPost & { like_count?: number 
     }
     
     console.log('Found post:', post.title)
-    console.log('Audio URL:', post.audio_url)
-    console.log('Thumbnail URL:', post.thumbnail_url)
     
-    // Convert Firebase post to the expected format
+    // Safely convert Firebase post to the expected format with null checks
     return {
-      id: post.id!,
-      title: post.title,
-      content: post.content,
+      id: post.id || '',
+      title: post.title || 'Untitled',
+      content: post.content || '',
       excerpt: post.excerpt || null,
-      slug: post.slug,
+      slug: post.slug || slug,
       thumbnail_url: post.thumbnail_url || null,
       audio_url: post.audio_url || null,
-      created_at: post.created_at?.seconds ? new Date(post.created_at.seconds * 1000).toISOString() : new Date().toISOString(),
-      content_type: post.content_type,
-      author_id: post.author_id,
+      created_at: post.created_at?.seconds 
+        ? new Date(post.created_at.seconds * 1000).toISOString() 
+        : (post.created_at ? new Date(post.created_at).toISOString() : new Date().toISOString()),
+      content_type: post.content_type || 'story',
+      author_id: post.author_id || '',
       profiles: {
         full_name: post.author_name || null
       },
@@ -68,6 +84,7 @@ async function getStory(slug: string): Promise<BlogPost & { like_count?: number 
     }
   } catch (error) {
     console.error('Error fetching story:', error)
+    // Return null to trigger 404 instead of crashing
     return null
   }
 }
@@ -123,28 +140,36 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function StoryPage({ params }: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await params
+    
+    // Validate params
+    if (!slug) {
+      console.error('No slug provided in params')
+      notFound()
+    }
+    
     const story = await getStory(slug)
 
     if (!story) {
+      console.log('Story not found, triggering 404 for slug:', slug)
       notFound()
     }
 
-  const authorName = story.profiles?.full_name || "AI Storyteller"
-  const storyDate = new Date(story.created_at).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
+    const authorName = story.profiles?.full_name || "AI Storyteller"
+    const storyDate = new Date(story.created_at).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    })
 
-  // Debug logging for troubleshooting
-  console.log('Post data:', {
-    title: story.title,
-    thumbnail_url: story.thumbnail_url,
-    audio_url: story.audio_url,
-    hasAudio: !!story.audio_url
-  })
+    // Debug logging for troubleshooting
+    console.log('Post data:', {
+      title: story.title,
+      thumbnail_url: story.thumbnail_url,
+      audio_url: story.audio_url,
+      hasAudio: !!story.audio_url
+    })
 
-  return (
+    return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-950">
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="mb-8">
@@ -166,26 +191,13 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
               fill 
               className="object-cover" 
               priority 
-              onError={(e) => {
-                console.warn('Story thumbnail failed to load, using fallback');
-                e.currentTarget.src = "/images/hero-ai-cinema.webp";
-              }}
             />
-            {/* Audio Play Button - Client-side only */}
+            {/* Audio Play Button - Shown only if audio exists */}
             {story.audio_url && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <button 
-                  className="bg-black/60 hover:bg-black/80 text-white rounded-full p-4 backdrop-blur-sm transition-all"
-                  onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      const audio = new Audio(story.audio_url!);
-                      audio.play().catch(e => console.error('Audio playback failed:', e));
-                    }
-                  }}
-                  aria-label="Play audio"
-                >
+                <div className="bg-black/60 text-white rounded-full p-4 backdrop-blur-sm">
                   <Play size={24} className="text-white ml-1" />
-                </button>
+                </div>
               </div>
             )}
           </div>
