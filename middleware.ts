@@ -1,7 +1,39 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { adminAuth } from '@/lib/firebase-server'
 
-export function middleware(request: NextRequest) {
+// Protected admin routes that require authentication
+const PROTECTED_ADMIN_ROUTES = [
+  '/admin',
+  '/admin/posts',
+  '/admin/comments',
+  '/admin/users',
+  '/admin/analytics',
+  '/admin/settings',
+  '/admin/media',
+  '/admin/audit'
+]
+
+// Admin API routes that require authentication
+const PROTECTED_ADMIN_API_ROUTES = [
+  '/api/admin/'
+]
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Check if this is a protected admin route
+  if (PROTECTED_ADMIN_ROUTES.some(route => pathname.startsWith(route)) && pathname !== '/admin/login') {
+    const adminResult = await handleAdminRouteProtection(request)
+    if (adminResult) return adminResult
+  }
+
+  // Check if this is a protected admin API route
+  if (PROTECTED_ADMIN_API_ROUTES.some(route => pathname.startsWith(route)) && pathname !== '/api/admin/auth') {
+    const apiResult = await handleAdminAPIProtection(request)
+    if (apiResult) return apiResult
+  }
+
   // Handle CORS for API routes
   if (request.nextUrl.pathname.startsWith('/api/')) {
     const response = NextResponse.next()
@@ -23,8 +55,82 @@ export function middleware(request: NextRequest) {
   return NextResponse.next()
 }
 
+/**
+ * Protect admin dashboard routes
+ */
+async function handleAdminRouteProtection(request: NextRequest) {
+  try {
+    if (!adminAuth) {
+      console.warn('Admin authentication not available - redirecting to login')
+      return NextResponse.redirect(new URL('/admin/login', request.url))
+    }
+
+    const sessionCookie = request.cookies.get('admin-session')?.value
+
+    if (!sessionCookie) {
+      return NextResponse.redirect(new URL('/admin/login', request.url))
+    }
+
+    // Verify the session cookie
+    await adminAuth.verifySessionCookie(sessionCookie, true)
+    
+    // Session is valid, allow access
+    return null
+
+  } catch (error) {
+    console.warn('Invalid admin session:', error)
+    // Clear invalid session cookie and redirect to login
+    const response = NextResponse.redirect(new URL('/admin/login', request.url))
+    response.cookies.set('admin-session', '', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 0,
+      path: '/admin',
+    })
+    return response
+  }
+}
+
+/**
+ * Protect admin API routes
+ */
+async function handleAdminAPIProtection(request: NextRequest) {
+  try {
+    if (!adminAuth) {
+      return NextResponse.json(
+        { error: 'Admin authentication not available' },
+        { status: 503 }
+      )
+    }
+
+    const sessionCookie = request.cookies.get('admin-session')?.value
+
+    if (!sessionCookie) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Admin authentication required' },
+        { status: 401 }
+      )
+    }
+
+    // Verify the session cookie
+    await adminAuth.verifySessionCookie(sessionCookie, true)
+    
+    // Session is valid, allow API access
+    return null
+
+  } catch (error) {
+    console.warn('Invalid admin API session:', error)
+    return NextResponse.json(
+      { error: 'Unauthorized: Invalid session' },
+      { status: 401 }
+    )
+  }
+}
+
 export const config = {
   matcher: [
+    '/admin/:path*',
     '/api/:path*'
   ]
 }
