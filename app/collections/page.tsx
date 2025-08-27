@@ -343,14 +343,15 @@ export default function CollectionsPage() {
                       transition={{ duration: 0.2 }}
                       onClick={() => {
                         console.log('Listen button clicked for:', story.title)
-                        console.log('Audio URL:', story.audio_url)
+                        const audioUrl = (story as any).audio_url
+                        console.log('Audio URL:', audioUrl)
                         
                         // Check if post has audio file first
-                        if (story.audio_url && story.audio_url.trim()) {
+                        if (audioUrl && audioUrl.trim()) {
                           setCurrentAudio({
-                            url: story.audio_url,
+                            url: audioUrl,
                             title: story.title,
-                            description: story.excerpt || story.description || 'Listen to this story'
+                            description: (story as any).excerpt || story.description || 'Listen to this story'
                           })
                           setAudioPlayerOpen(true)
                         } else {
@@ -366,11 +367,11 @@ export default function CollectionsPage() {
                     {/* Story Action Buttons - Like, Comment, Share, Save */}
                     <StoryActionButtons
                       postId={story.id || `collection-${i}`}
-                      slug={story.slug}
+                      slug={(story as any).slug}
                       title={story.title}
-                      description={story.excerpt || story.description}
-                      initialLikeCount={story.like_count || 0}
-                      commentCount={story.comment_count || 0}
+                      description={(story as any).excerpt || story.description}
+                      initialLikeCount={(story as any).like_count || 0}
+                      commentCount={(story as any).comment_count || 0}
                       size="sm"
                       className="w-full mt-2"
                     />

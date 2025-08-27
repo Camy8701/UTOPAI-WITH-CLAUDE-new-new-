@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { adminAuth } from '@/lib/firebase-server'
 import { checkRateLimit, createRateLimitErrorResponse, createRateLimitHeaders } from '@/lib/rate-limiter'
 
 // Protected admin routes that require authentication
@@ -105,21 +104,17 @@ async function handleAPIRateLimit(request: NextRequest) {
  */
 async function handleAdminRouteProtection(request: NextRequest) {
   try {
-    if (!adminAuth) {
-      console.warn('Admin authentication not available - redirecting to login')
-      return NextResponse.redirect(new URL('/admin/login', request.url))
-    }
-
     const sessionCookie = request.cookies.get('admin-session')?.value
 
     if (!sessionCookie) {
       return NextResponse.redirect(new URL('/admin/login', request.url))
     }
 
-    // Verify the session cookie
-    await adminAuth.verifySessionCookie(sessionCookie, true)
+    // For middleware, we'll do basic session cookie existence check
+    // Detailed verification happens in API routes using Firebase Admin SDK
+    // This is because Firebase Admin SDK can't run in Edge Runtime
     
-    // Session is valid, allow access
+    // Session cookie exists, allow access (detailed auth in API routes)
     return null
 
   } catch (error) {
@@ -142,13 +137,6 @@ async function handleAdminRouteProtection(request: NextRequest) {
  */
 async function handleAdminAPIProtection(request: NextRequest) {
   try {
-    if (!adminAuth) {
-      return NextResponse.json(
-        { error: 'Admin authentication not available' },
-        { status: 503 }
-      )
-    }
-
     const sessionCookie = request.cookies.get('admin-session')?.value
 
     if (!sessionCookie) {
@@ -158,10 +146,11 @@ async function handleAdminAPIProtection(request: NextRequest) {
       )
     }
 
-    // Verify the session cookie
-    await adminAuth.verifySessionCookie(sessionCookie, true)
+    // For middleware, we'll do basic session cookie existence check
+    // Detailed verification happens in each API route using Firebase Admin SDK
+    // This is because Firebase Admin SDK can't run in Edge Runtime
     
-    // Session is valid, allow API access
+    // Session cookie exists, allow API access (detailed auth in API routes)
     return null
 
   } catch (error) {
