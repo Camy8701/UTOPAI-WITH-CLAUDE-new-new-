@@ -123,16 +123,30 @@ export const commentsAPI = {
 }
 
 export const savedPostsAPI = {
-  async getSavedPosts(page = 1, limit = 10) {
+  async getSavedPosts(page = 1, limit = 12) {
     return apiRequest(`/api/saved-posts?page=${page}&limit=${limit}`)
   },
 
-  async toggleSave(postId: string, action: 'save' | 'unsave' | 'toggle' = 'toggle') {
+  async savePost(postId: string, postTitle: string, postSlug?: string) {
     return apiRequest('/api/saved-posts', {
       method: 'POST',
       body: JSON.stringify({
-        post_id: postId,
-        action
+        postId,
+        postTitle,
+        postSlug,
+        action: 'save'
+      })
+    })
+  },
+
+  async unsavePost(postId: string, postTitle: string, postSlug?: string) {
+    return apiRequest('/api/saved-posts', {
+      method: 'POST',
+      body: JSON.stringify({
+        postId,
+        postTitle,
+        postSlug,
+        action: 'unsave'
       })
     })
   }

@@ -59,30 +59,38 @@ export default function SavedPostsPage() {
       setIsLoading(true)
       setError(null)
       
-      // Temporarily return empty array to prevent database errors
-      // TODO: Fix database schema and restore functionality
+      const data = await savedPostsAPI.getSavedPosts(currentPage, postsPerPage)
+      console.log('Loaded saved posts:', data)
+      
+      setSavedPosts(data.saved_posts || [])
+      setTotalPages(Math.ceil((data.total || 0) / postsPerPage))
+    } catch (error: any) {
+      console.error('Error loading saved posts:', error)
+      
+      if (error.message?.includes('Authentication required')) {
+        setError('Please log in to view your saved posts')
+      } else if (error.message?.includes('Unable to connect')) {
+        setError('Unable to connect to server. Please check your internet connection.')
+      } else {
+        setError(error.message || 'Failed to load saved posts')
+      }
+      
       setSavedPosts([])
       setTotalPages(0)
-      
-      // const data = await savedPostsAPI.getSavedPosts(currentPage, postsPerPage)
-      // setSavedPosts(data.saved_posts || [])
-      // setTotalPages(Math.ceil((data.total || 0) / postsPerPage))
-    } catch (error) {
-      console.error('Error loading saved posts:', error)
-      setError('Saved posts feature temporarily disabled')
-      setSavedPosts([])
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleUnsave = async (postId: string) => {
+  const handleUnsave = async (postId: string, postTitle: string, postSlug?: string) => {
     try {
-      await savedPostsAPI.toggleSave(postId, 'unsave')
+      await savedPostsAPI.unsavePost(postId, postTitle, postSlug)
       // Remove from local state
       setSavedPosts(prev => prev.filter(item => item.post.id !== postId))
-    } catch (error) {
+      console.log(`Post "${postTitle}" unsaved successfully`)
+    } catch (error: any) {
       console.error('Error unsaving post:', error)
+      alert(`Failed to unsave post: ${error.message || 'Unknown error'}`)
     }
   }
 
@@ -251,7 +259,7 @@ export default function SavedPostsPage() {
                         Read
                       </Link>
                       <button
-                        onClick={() => handleUnsave(item.post.id)}
+                        onClick={() => handleUnsave(item.post.id, item.post.title, item.post.slug)}
                         className="px-4 py-2 border border-green-300 dark:border-green-600 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-md text-sm font-medium transition-colors"
                       >
                         Unsave
