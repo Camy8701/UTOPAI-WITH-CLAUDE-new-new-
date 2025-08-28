@@ -1,8 +1,0 @@
-# API routes should be handled by Next.js
-/api/* /.netlify/functions/nextjs 200
-
-# Admin routes should be handled by Next.js 
-/admin/* /.netlify/functions/nextjs 200
-
-# All other routes should be handled by Next.js
-/* /.netlify/functions/nextjs 200
