@@ -676,16 +676,45 @@ THE END`
                           </motion.button>
 
                           {/* Story Action Buttons - Like, Comment, Share, Save */}
-                          <StoryActionButtons
-                            postId={post.id || `static-${i}`}
-                            slug={post.slug}
-                            title={post.title}
-                            description={post.excerpt || post.description || ''}
-                            initialLikeCount={post.like_count || 0}
-                            commentCount={post.comment_count || 0}
-                            size="sm"
-                            className="w-full mt-2"
-                          />
+                          {/* Only show action buttons for real database posts, not static content */}
+                          {post.id && (
+                            <StoryActionButtons
+                              postId={post.id}
+                              slug={post.slug}
+                              title={post.title}
+                              description={post.excerpt || post.description || ''}
+                              initialLikeCount={post.like_count || 0}
+                              commentCount={post.comment_count || 0}
+                              size="sm"
+                              className="w-full mt-2"
+                            />
+                          )}
+                          {/* For static posts, show limited actions */}
+                          {!post.id && (
+                            <div className="flex gap-2 justify-center mt-2">
+                              <motion.button
+                                className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 shadow-md transition-all duration-200"
+                                whileHover={{ scale: 1.05, y: -2 }}
+                                whileTap={{ scale: 0.95 }}
+                                onClick={() => {
+                                  const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/stories/${post.title.toLowerCase().replace(/\s+/g, "-")}`
+                                  if (navigator.share) {
+                                    navigator.share({
+                                      title: post.title,
+                                      text: post.description,
+                                      url: shareUrl
+                                    })
+                                  } else {
+                                    navigator.clipboard.writeText(shareUrl)
+                                    alert('Link copied to clipboard!')
+                                  }
+                                }}
+                              >
+                                <Share2 className="h-3 w-3" />
+                                <span>Share</span>
+                              </motion.button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </PremiumCard>
@@ -815,17 +844,30 @@ THE END`
                           </button>
                         </div>
 
-                        {/* AI Tool Action Buttons - Like, Share, Save */}
-                        <StoryActionButtons
-                          postId={`ai-tool-${i}`}
-                          title={tool.title}
-                          description={tool.description}
-                          initialLikeCount={0}
-                          commentCount={0}
-                          size="sm"
-                          showCounts={false}
-                          className="justify-start"
-                        />
+                        {/* AI Tool Share Action - No database interactions for static tools */}
+                        <div className="flex gap-2 justify-start">
+                          <motion.button
+                            className="flex items-center gap-2 px-2 py-1 text-xs rounded-xl font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 shadow-md transition-all duration-200"
+                            whileHover={{ scale: 1.05, y: -2 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => {
+                              const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/best-of-ai`
+                              if (navigator.share) {
+                                navigator.share({
+                                  title: tool.title,
+                                  text: tool.description,
+                                  url: shareUrl
+                                })
+                              } else {
+                                navigator.clipboard.writeText(shareUrl)
+                                alert('Link copied to clipboard!')
+                              }
+                            }}
+                          >
+                            <Share2 className="h-3 w-3" />
+                            <span>Share</span>
+                          </motion.button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -919,17 +961,30 @@ THE END`
                           Read
                         </motion.button>
                         
-                        {/* News Article Action Buttons - Like, Share, Save */}
-                        <StoryActionButtons
-                          postId={`news-${i}`}
-                          title={article.title}
-                          description={article.excerpt}
-                          initialLikeCount={0}
-                          commentCount={0}
-                          size="sm"
-                          showCounts={false}
-                          className="justify-start"
-                        />
+                        {/* News Article Share Action - No database interactions for static articles */}
+                        <div className="flex gap-2 justify-start">
+                          <motion.button
+                            className="flex items-center gap-2 px-2 py-1 text-xs rounded-xl font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 shadow-md transition-all duration-200"
+                            whileHover={{ scale: 1.05, y: -2 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => {
+                              const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/news`
+                              if (navigator.share) {
+                                navigator.share({
+                                  title: article.title,
+                                  text: article.excerpt,
+                                  url: shareUrl
+                                })
+                              } else {
+                                navigator.clipboard.writeText(shareUrl)
+                                alert('Link copied to clipboard!')
+                              }
+                            }}
+                          >
+                            <Share2 className="h-3 w-3" />
+                            <span>Share</span>
+                          </motion.button>
+                        </div>
                       </div>
                     </div>
                   </PremiumCard>

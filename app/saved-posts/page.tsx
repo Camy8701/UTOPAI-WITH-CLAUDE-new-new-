@@ -59,6 +59,10 @@ export default function SavedPostsPage() {
       setIsLoading(true)
       setError(null)
       
+      // Debug authentication state
+      console.log('Current user:', user)
+      console.log('Loading saved posts for user:', user?.uid)
+      
       const data = await savedPostsAPI.getSavedPosts(currentPage, postsPerPage)
       console.log('Loaded saved posts:', data)
       

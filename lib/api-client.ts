@@ -8,8 +8,17 @@ export async function apiRequest(endpoint: string, options: RequestInit = {}) {
     const user = auth.currentUser
     let idToken = null
     
+    console.log('API Request - Current Firebase user:', user?.uid, user?.email)
+    
     if (user) {
-      idToken = await getIdToken(user)
+      try {
+        idToken = await getIdToken(user)
+        console.log('API Request - Got ID token:', idToken ? 'Yes' : 'No')
+      } catch (tokenError) {
+        console.error('API Request - Failed to get ID token:', tokenError)
+      }
+    } else {
+      console.log('API Request - No authenticated user')
     }
     
     const defaultOptions: RequestInit = {
@@ -28,8 +37,13 @@ export async function apiRequest(endpoint: string, options: RequestInit = {}) {
 
     console.log('API Request to:', endpoint, {
       method: options.method || 'GET',
-      credentials: defaultOptions.credentials,
-      headers: defaultOptions.headers
+      hasAuth: !!idToken,
+      userId: user?.uid,
+      headers: {
+        'Content-Type': defaultOptions.headers['Content-Type'],
+        'authorization': defaultOptions.headers['authorization'] ? 'Bearer [REDACTED]' : 'None',
+        'x-user-id': defaultOptions.headers['x-user-id'] || 'None'
+      }
     })
 
     const response = await fetch(endpoint, defaultOptions)
