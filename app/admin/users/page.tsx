@@ -96,42 +96,87 @@ export default function AdminUsersPage() {
 
   const loadUsers = async () => {
     try {
-      // TODO: Load users from Firebase Auth
-      // For now, show empty data to prevent build errors
-      const dummyUsers: User[] = []
-      setUsers(dummyUsers)
+      const response = await fetch('/api/admin/users', {
+        method: 'GET',
+        credentials: 'include', // Include cookies for admin session
+      })
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          console.error('Unauthorized - redirecting to login')
+          router.push('/admin/login')
+          return
+        }
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      console.log('Loaded users:', data.users.length)
+      setUsers(data.users || [])
     } catch (error) {
       console.error('Error loading users:', error)
+      // Show user-friendly error but don't break the page
+      alert(`Failed to load users: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      setUsers([]) // Set empty array to prevent UI issues
     }
   }
 
   const updateUserStatus = async (userId: string, isActive: boolean) => {
     try {
-      // For now, we'll just update the local state since we don't have an is_active column yet
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ disabled: !isActive }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.details || 'Failed to update user status')
+      }
+
+      // Update local state on success
       setUsers(users.map(user => 
         user.id === userId 
           ? { ...user, is_active: isActive }
           : user
       ))
-      
-      // In a real implementation, you would update Firebase:
-      // Update user status in Firebase Auth or Firestore
+
+      console.log(`User ${userId} ${isActive ? 'enabled' : 'disabled'} successfully`)
     } catch (error) {
       console.error('Error updating user status:', error)
+      alert(`Failed to update user status: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
 
   const deleteUser = async (userId: string) => {
-    if (!confirm('Are you sure you want to delete this user? This will also delete all their posts, comments, and likes. This action cannot be undone.')) {
+    if (!confirm('Are you sure you want to delete this user? This will permanently delete:\n- The user account\n- All their posts\n- All their comments\n- All their likes\n- All saved posts\n\nThis action cannot be undone!')) {
       return
     }
 
     try {
-      // TODO: Implement Firebase user deletion
-      console.log('Firebase user deletion not implemented yet:', userId)
-      alert('User deletion moved to Firebase - coming soon!')
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.details || 'Failed to delete user')
+      }
+
+      const result = await response.json()
+      console.log('User deletion result:', result)
+
+      // Remove user from local state
+      setUsers(users.filter(user => user.id !== userId))
+      
+      alert(`User deleted successfully!\nDeleted: ${result.deletedItems.posts} posts, ${result.deletedItems.comments} comments, ${result.deletedItems.likes} likes`)
     } catch (error) {
       console.error('Error deleting user:', error)
+      alert(`Failed to delete user: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
 

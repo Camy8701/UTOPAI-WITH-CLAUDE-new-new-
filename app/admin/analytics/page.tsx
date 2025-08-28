@@ -94,8 +94,29 @@ export default function AdminAnalyticsPage() {
 
   const loadAnalytics = async () => {
     try {
-      // TODO: Load analytics from Firebase
-      // For now, show dummy data to prevent build errors
+      const response = await fetch('/api/admin/analytics', {
+        method: 'GET',
+        credentials: 'include', // Include cookies for admin session
+      })
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          console.error('Unauthorized - redirecting to login')
+          router.push('/admin/login')
+          return
+        }
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      console.log('Loaded analytics:', data.analytics)
+      setAnalytics(data.analytics)
+    } catch (error) {
+      console.error('Error loading analytics:', error)
+      // Show user-friendly error but don't break the page
+      alert(`Failed to load analytics: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      
+      // Set fallback empty data to prevent UI issues
       setAnalytics({
         totalPosts: 0,
         publishedPosts: 0,
@@ -109,8 +130,6 @@ export default function AdminAnalyticsPage() {
         topPosts: [],
         recentUsers: []
       })
-    } catch (error) {
-      console.error('Error loading analytics:', error)
     }
   }
 
