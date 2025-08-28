@@ -11,14 +11,14 @@ export async function GET(request: NextRequest) {
     console.log('Available cookies:', {
       count: allCookies.length,
       names: allCookies.map(c => c.name),
-      supabaseCookies: allCookies.filter(c => c.name.includes('supabase') || c.name.includes('sb-'))
+      authCookies: allCookies.filter(c => c.name.includes('auth') || c.name.includes('firebase'))
     })
     
     return NextResponse.json({
       success: true,
       cookieCount: allCookies.length,
       cookieNames: allCookies.map(c => c.name),
-      supabaseCookies: allCookies.filter(c => c.name.includes('supabase') || c.name.includes('sb-')).map(c => ({
+      authCookies: allCookies.filter(c => c.name.includes('auth') || c.name.includes('firebase')).map(c => ({
         name: c.name,
         hasValue: !!c.value
       })),

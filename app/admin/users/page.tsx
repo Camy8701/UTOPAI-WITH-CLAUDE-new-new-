@@ -114,11 +114,8 @@ export default function AdminUsersPage() {
           : user
       ))
       
-      // In a real implementation, you would update the database:
-      // const { error } = await supabase
-      //   .from('profiles')
-      //   .update({ is_active: isActive })
-      //   .eq('id', userId)
+      // In a real implementation, you would update Firebase:
+      // Update user status in Firebase Auth or Firestore
     } catch (error) {
       console.error('Error updating user status:', error)
     }

@@ -83,10 +83,8 @@ export default function InteractiveStoryCarousel({
       // Use the audio player modal
       onAudioPlay(story.audioUrl, story.title, story.excerpt)
     } else {
-      // Use text-to-speech as fallback
-      if (onStoryRead) {
-        onStoryRead(story.content)
-      }
+      // No audio file available
+      console.log("No audio file available for this story")
     }
   }
 

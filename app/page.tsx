@@ -190,8 +190,8 @@ THE END`
       setSelectedStory(story)
       setStoryModalOpen(true)
     } else if (action === "listen") {
-      // TODO: Implement text-to-speech functionality
-      console.log("Listen feature not yet implemented")
+      // Audio functionality requires pre-recorded audio files
+      console.log("Audio feature requires pre-recorded files")
     }
   }
 
@@ -668,8 +668,7 @@ THE END`
                                 })
                                 setAudioPlayerOpen(true)
                               } else {
-                                console.log('No audio URL found, TTS not yet implemented')
-                                // TODO: Implement TTS functionality
+                                console.log('No audio URL found')
                               }
                             }}
                           >
