@@ -4,7 +4,7 @@ import { useFirebaseAuth } from '@/components/firebase-auth-provider'
 import { Button } from '@/components/ui/button'
 
 export default function AuthTestPage() {
-  const { user, profile, session, loading, signInWithGoogle, signOut } = useFirebaseAuth()
+  const { user, profile, loading, signInWithGoogle, signOut } = useFirebaseAuth()
 
   const handleSignIn = async () => {
     try {
@@ -67,8 +67,8 @@ export default function AuthTestPage() {
 
             <div className="flex items-center gap-3">
               <span className="font-medium">Session:</span>
-              <span className={`px-2 py-1 rounded ${session ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                {session ? 'Active' : 'None'}
+              <span className={`px-2 py-1 rounded ${user ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                {user ? 'Active' : 'None'}
               </span>
             </div>
 
@@ -88,19 +88,23 @@ export default function AuthTestPage() {
               User Information
             </h2>
             <div className="space-y-2 text-sm">
-              <p><strong>ID:</strong> {user.id}</p>
+              <p><strong>ID:</strong> {user.uid}</p>
               <p><strong>Email:</strong> {user.email}</p>
-              <p><strong>Created:</strong> {new Date(user.created_at).toLocaleString()}</p>
-              <p><strong>Last Sign In:</strong> {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'Never'}</p>
-              <p><strong>Provider:</strong> {user.app_metadata?.provider || 'Unknown'}</p>
-              <p><strong>Email Confirmed:</strong> {user.email_confirmed_at ? 'Yes' : 'No'}</p>
+              <p><strong>Created:</strong> {user.metadata?.creationTime ? new Date(user.metadata.creationTime).toLocaleString() : 'N/A'}</p>
+              <p><strong>Last Sign In:</strong> {user.metadata?.lastSignInTime ? new Date(user.metadata.lastSignInTime).toLocaleString() : 'Never'}</p>
+              <p><strong>Provider:</strong> {user.providerData?.[0]?.providerId || 'Unknown'}</p>
+              <p><strong>Email Verified:</strong> {user.emailVerified ? 'Yes' : 'No'}</p>
             </div>
 
-            {user.user_metadata && Object.keys(user.user_metadata).length > 0 && (
+            {user.displayName && (
               <div className="mt-4">
-                <strong>User Metadata:</strong>
+                <strong>Additional Info:</strong>
                 <pre className="mt-2 p-3 bg-gray-100 dark:bg-gray-700 rounded text-xs overflow-auto">
-                  {JSON.stringify(user.user_metadata, null, 2)}
+                  {JSON.stringify({
+                    displayName: user.displayName,
+                    photoURL: user.photoURL,
+                    phoneNumber: user.phoneNumber
+                  }, null, 2)}
                 </pre>
               </div>
             )}
@@ -114,14 +118,12 @@ export default function AuthTestPage() {
               Profile Information
             </h2>
             <div className="space-y-2 text-sm">
-              <p><strong>Full Name:</strong> {profile.full_name || 'Not set'}</p>
+              <p><strong>Display Name:</strong> {profile.displayName || 'Not set'}</p>
               <p><strong>Email:</strong> {profile.email}</p>
-              <p><strong>Avatar URL:</strong> {profile.avatar_url || 'Not set'}</p>
-              <p><strong>Google ID:</strong> {profile.google_id || 'Not set'}</p>
-              <p><strong>Quiz Points:</strong> {profile.quiz_points}</p>
-              <p><strong>Quiz Attempts:</strong> {profile.total_quiz_attempts}</p>
-              <p><strong>Created:</strong> {new Date(profile.created_at).toLocaleString()}</p>
-              <p><strong>Updated:</strong> {new Date(profile.updated_at).toLocaleString()}</p>
+              <p><strong>Photo URL:</strong> {profile.photoURL || 'Not set'}</p>
+              <p><strong>UID:</strong> {profile.uid}</p>
+              <p><strong>Created At:</strong> {new Date(profile.createdAt).toLocaleString()}</p>
+              <p><strong>Last Login:</strong> {new Date(profile.lastLoginAt).toLocaleString()}</p>
             </div>
           </div>
         )}

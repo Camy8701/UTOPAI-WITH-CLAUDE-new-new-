@@ -214,7 +214,8 @@ export default function PostsPage() {
         } catch (error) {
           console.error('Thumbnail upload failed:', error)
           console.error('Full error:', error)
-          toast.error(`Thumbnail upload failed: ${error.message || 'Unknown error'}`)
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+          toast.error(`Thumbnail upload failed: ${errorMessage}`)
           // Continue with post creation even if thumbnail upload fails
         }
       }
@@ -229,7 +230,8 @@ export default function PostsPage() {
         } catch (error) {
           console.error('Audio upload failed:', error)
           console.error('Full error:', error)
-          toast.error(`Audio upload failed: ${error.message || 'Unknown error'}`)
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+          toast.error(`Audio upload failed: ${errorMessage}`)
           // Continue with post creation even if audio upload fails
         }
       }

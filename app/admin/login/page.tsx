@@ -24,17 +24,54 @@ export default function AdminLoginPage() {
     setIsLoading(true)
     setError("")
 
-    // Simple authentication check
-    if (email === "utopaiblog@gmail.com" && password === "Admin123!") {
-      // Store admin session
-      localStorage.setItem("isAdminLoggedIn", "true")
-      localStorage.setItem("adminEmail", email)
-      localStorage.setItem("adminLoginTime", new Date().toISOString())
+    try {
+      // Import Firebase auth dynamically to avoid SSR issues
+      const { signInWithEmailAndPassword } = await import('firebase/auth')
+      const { auth } = await import('@/lib/firebase')
+      
+      if (!auth) {
+        throw new Error('Firebase authentication not available')
+      }
+
+      // Authenticate with Firebase
+      const userCredential = await signInWithEmailAndPassword(auth, email, password)
+      const idToken = await userCredential.user.getIdToken()
+
+      // Send ID token to server for admin verification
+      const response = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ idToken }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Admin authentication failed')
+      }
+
+      const { admin } = await response.json()
+      console.log(`✅ Admin authenticated: ${admin.email} (${admin.role})`)
 
       // Redirect to admin dashboard
       router.push("/admin")
-    } else {
-      setError("Invalid email or password. Please check your credentials.")
+
+    } catch (error: any) {
+      console.error('Admin login error:', error)
+      
+      // Provide user-friendly error messages
+      if (error.code === 'auth/user-not-found') {
+        setError('No admin account found with this email address.')
+      } else if (error.code === 'auth/wrong-password') {
+        setError('Incorrect password. Please try again.')
+      } else if (error.code === 'auth/too-many-requests') {
+        setError('Too many failed attempts. Please try again later.')
+      } else if (error.message.includes('Unauthorized')) {
+        setError('Access denied. This account does not have admin privileges.')
+      } else {
+        setError(error.message || 'Login failed. Please check your credentials.')
+      }
     }
 
     setIsLoading(false)

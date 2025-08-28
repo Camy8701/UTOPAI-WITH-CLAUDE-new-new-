@@ -52,16 +52,16 @@ export default function Dashboard() {
         setStats({
           totalComments: data.comments_posted || 0,
           savedPosts: data.saved_posts || 0,
-          quizScore: profile?.quiz_points || 0,
-          joinedDate: new Date(user!.created_at).toLocaleDateString()
+          quizScore: (profile as any)?.quiz_points || 0,
+          joinedDate: new Date((user as any)!.created_at).toLocaleDateString()
         })
       } else {
         // Fallback to empty stats if API fails
         setStats({
           totalComments: 0,
           savedPosts: 0,
-          quizScore: profile?.quiz_points || 0,
-          joinedDate: new Date(user!.created_at).toLocaleDateString()
+          quizScore: (profile as any)?.quiz_points || 0,
+          joinedDate: new Date((user as any)!.created_at).toLocaleDateString()
         })
       }
     } catch (error) {
@@ -69,8 +69,8 @@ export default function Dashboard() {
       setStats({
         totalComments: 0,
         savedPosts: 0,
-        quizScore: profile?.quiz_points || 0,
-        joinedDate: new Date(user!.created_at).toLocaleDateString()
+        quizScore: (profile as any)?.quiz_points || 0,
+        joinedDate: new Date((user as any)!.created_at).toLocaleDateString()
       })
     } finally {
       setLoadingStats(false)
@@ -106,7 +106,7 @@ export default function Dashboard() {
     )
   }
 
-  const displayName = profile?.full_name || user.email?.split('@')[0] || 'User'
+  const displayName = (profile as any)?.full_name || user.email?.split('@')[0] || 'User'
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
@@ -127,9 +127,9 @@ export default function Dashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
               <div className="h-16 w-16 bg-blue-600 rounded-full flex items-center justify-center">
-                {profile?.avatar_url ? (
+                {(profile as any)?.avatar_url ? (
                   <img 
-                    src={profile.avatar_url} 
+                    src={(profile as any).avatar_url} 
                     alt={displayName}
                     className="h-16 w-16 rounded-full"
                   />
@@ -217,7 +217,7 @@ export default function Dashboard() {
                   Quiz Points
                 </p>
                 <p className="text-2xl font-semibold text-gray-900 dark:text-white">
-                  {stats?.quizScore || profile?.quiz_points || 0}
+                  {stats?.quizScore || (profile as any)?.quiz_points || 0}
                 </p>
               </div>
             </div>
@@ -309,13 +309,13 @@ export default function Dashboard() {
             🔧 Debug Info
           </h4>
           <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-            <p><strong>User ID:</strong> {user.id}</p>
+            <p><strong>User ID:</strong> {(user as any).id}</p>
             <p><strong>Email:</strong> {user.email}</p>
             <p><strong>Profile loaded:</strong> {profile ? 'Yes' : 'No'}</p>
             {profile && (
               <>
-                <p><strong>Full Name:</strong> {profile.full_name || 'Not set'}</p>
-                <p><strong>Quiz Points:</strong> {profile.quiz_points}</p>
+                <p><strong>Full Name:</strong> {(profile as any).full_name || 'Not set'}</p>
+                <p><strong>Quiz Points:</strong> {(profile as any).quiz_points}</p>
               </>
             )}
           </div>
