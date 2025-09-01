@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
+import { withRateLimit } from '@/lib/rate-limiter'
 
 // Initialize Resend lazily to avoid build-time errors
 function getResendClient() {
@@ -17,7 +18,7 @@ interface ContactFormData {
   message: string
 }
 
-export async function POST(request: NextRequest) {
+async function handleContactForm(request: NextRequest) {
   try {
     // Check if Resend is configured
     if (!process.env.RESEND_API_KEY) {
@@ -182,3 +183,6 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+// Export POST handler with rate limiting (5 submissions per 10 minutes)
+export const POST = withRateLimit('form')(handleContactForm)

@@ -73,7 +73,6 @@ After deployment, verify these work:
 - [ ] Admin dashboard access
 - [ ] Contact form sends emails
 - [ ] Blog post creation/editing
-- [ ] Text-to-speech functionality (if configured)
 
 ## 🔍 Troubleshooting Common Issues
 
