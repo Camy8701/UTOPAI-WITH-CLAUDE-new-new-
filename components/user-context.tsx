@@ -1,6 +1,20 @@
 "use client"
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { useFirebaseAuth } from '@/components/firebase-auth-provider'
+import { 
+  doc, 
+  setDoc, 
+  getDoc, 
+  updateDoc, 
+  collection,
+  query,
+  where,
+  orderBy,
+  limit,
+  getDocs
+} from 'firebase/firestore'
+import { db } from '@/lib/firebase'
 
 type UserProfile = {
   id: string
@@ -83,9 +97,118 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [weeklyLeaderboard, setWeeklyLeaderboard] = useState<LeaderboardEntry[]>([])
   const [mounted, setMounted] = useState(false)
 
+  const { user } = useFirebaseAuth()
+
   useEffect(() => {
     setMounted(true)
-    // Load user data from localStorage
+  }, [])
+
+  // Load user data from Firebase when user signs in
+  useEffect(() => {
+    if (user && mounted) {
+      loadUserDataFromFirebase(user.uid)
+    } else if (!user && mounted) {
+      // User signed out, clear data
+      clearUserData()
+    }
+  }, [user, mounted])
+
+  const loadUserDataFromFirebase = async (uid: string) => {
+    try {
+      // Load user profile
+      const userDoc = await getDoc(doc(db, 'users', uid))
+      if (userDoc.exists()) {
+        const userData = userDoc.data()
+        const profileData: UserProfile = {
+          id: uid,
+          name: userData.name || user?.displayName || 'Anonymous',
+          email: userData.email || user?.email || '',
+          avatar: userData.avatar || user?.photoURL,
+          joinDate: userData.joinDate || new Date().toISOString(),
+          quizPoints: userData.quizPoints || 0,
+          weeklyQuizPoints: userData.weeklyQuizPoints || 0,
+          totalQuizzesCompleted: userData.totalQuizzesCompleted || 0,
+          bestWeeklyScore: userData.bestWeeklyScore || 0
+        }
+        setProfile(profileData)
+
+        // Load favorites
+        if (userData.favorites) {
+          setFavorites(userData.favorites)
+        }
+
+        // Load quiz history
+        if (userData.quizHistory) {
+          setQuizHistory(userData.quizHistory)
+        }
+
+        // Load likes
+        if (userData.likes) {
+          setLikes(userData.likes)
+        }
+      } else {
+        // Create new user document with minimal data
+        const newProfile: UserProfile = {
+          id: uid,
+          name: user?.displayName || 'Anonymous',
+          email: user?.email || '',
+          avatar: user?.photoURL,
+          joinDate: new Date().toISOString(),
+          quizPoints: 0,
+          weeklyQuizPoints: 0,
+          totalQuizzesCompleted: 0,
+          bestWeeklyScore: 0
+        }
+        await setDoc(doc(db, 'users', uid), {
+          ...newProfile,
+          favorites: [],
+          likes: {},
+          quizHistory: []
+        })
+        setProfile(newProfile)
+        setFavorites([])
+        setLikes({})
+        setQuizHistory([])
+      }
+
+      // Load leaderboard (separate collection)
+      await loadLeaderboard()
+    } catch (error) {
+      console.error('Error loading user data from Firebase:', error)
+      // Fallback to localStorage for backward compatibility
+      loadFromLocalStorageFallback()
+    }
+  }
+
+  const loadLeaderboard = async () => {
+    try {
+      const leaderboardQuery = query(
+        collection(db, 'leaderboard'),
+        orderBy('weeklyPoints', 'desc'),
+        limit(100)
+      )
+      const querySnapshot = await getDocs(leaderboardQuery)
+      const leaderboard: LeaderboardEntry[] = []
+      querySnapshot.forEach((doc, index) => {
+        const data = doc.data()
+        leaderboard.push({
+          userId: doc.id,
+          name: data.name,
+          avatar: data.avatar,
+          weeklyPoints: data.weeklyPoints || 0,
+          totalPoints: data.totalPoints || 0,
+          rank: index + 1
+        })
+      })
+      setWeeklyLeaderboard(leaderboard)
+    } catch (error) {
+      console.error('Error loading leaderboard:', error)
+      setWeeklyLeaderboard([])
+    }
+  }
+
+  // Fallback to localStorage for migration purposes
+  const loadFromLocalStorageFallback = () => {
     const savedProfile = localStorage.getItem("userProfile")
     const savedFavorites = localStorage.getItem("userFavorites")
     const savedLikes = localStorage.getItem("userLikes")
@@ -96,11 +219,6 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
     if (isLoggedIn && savedProfile && profileCompleted) {
       const profileData = JSON.parse(savedProfile)
-      // Ensure quiz-related fields exist
-      if (!profileData.quizPoints) profileData.quizPoints = 0
-      if (!profileData.weeklyQuizPoints) profileData.weeklyQuizPoints = 0
-      if (!profileData.totalQuizzesCompleted) profileData.totalQuizzesCompleted = 0
-      if (!profileData.bestWeeklyScore) profileData.bestWeeklyScore = 0
       setProfile(profileData)
     }
     if (savedFavorites) {
@@ -108,48 +226,38 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
     if (savedLikes) {
       setLikes(JSON.parse(savedLikes))
-    } else {
-      // Initialize with empty like counts (no dummy data)
-      const defaultLikes = {}
-      setLikes(defaultLikes)
-      localStorage.setItem("userLikes", JSON.stringify(defaultLikes))
     }
     if (savedQuizHistory) {
       setQuizHistory(JSON.parse(savedQuizHistory))
     }
     if (savedLeaderboard) {
       setWeeklyLeaderboard(JSON.parse(savedLeaderboard))
-    } else {
-      // Initialize with empty leaderboard (no dummy data)
-      const emptyLeaderboard: LeaderboardEntry[] = []
-      setWeeklyLeaderboard(emptyLeaderboard)
-      localStorage.setItem("weeklyLeaderboard", JSON.stringify(emptyLeaderboard))
     }
-  }, [])
+  }
+
+  // Save data to Firebase when state changes
+  const saveToFirebase = async () => {
+    if (!user || !profile) return
+    
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        ...profile,
+        favorites,
+        likes,
+        quizHistory
+      })
+    } catch (error) {
+      console.error('Error saving to Firebase:', error)
+    }
+  }
 
   useEffect(() => {
-    if (mounted && profile) {
-      localStorage.setItem("userProfile", JSON.stringify(profile))
+    if (mounted && user && profile) {
+      // Debounce Firebase updates
+      const timeoutId = setTimeout(saveToFirebase, 1000)
+      return () => clearTimeout(timeoutId)
     }
-  }, [profile, mounted])
-
-  useEffect(() => {
-    if (mounted) {
-      localStorage.setItem("userFavorites", JSON.stringify(favorites))
-    }
-  }, [favorites, mounted])
-
-  useEffect(() => {
-    if (mounted) {
-      localStorage.setItem("userLikes", JSON.stringify(likes))
-    }
-  }, [likes, mounted])
-
-  useEffect(() => {
-    if (mounted) {
-      localStorage.setItem("quizHistory", JSON.stringify(quizHistory))
-    }
-  }, [quizHistory, mounted])
+  }, [profile, favorites, likes, quizHistory, mounted, user])
 
   const addToFavorites = (item: Omit<FavoriteItem, "dateAdded">) => {
     const newFavorite: FavoriteItem = {
@@ -255,7 +363,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
         rank: index + 1,
       }))
 
-      localStorage.setItem("weeklyLeaderboard", JSON.stringify(newLeaderboard))
+      // Update leaderboard in Firebase
+      if (user) {
+        try {
+          await setDoc(doc(db, 'leaderboard', user.uid), {
+            name: currentProfile.name,
+            avatar: currentProfile.avatar,
+            weeklyPoints: newLeaderboard.find(entry => entry.userId === user.uid)?.weeklyPoints || 0,
+            totalPoints: newLeaderboard.find(entry => entry.userId === user.uid)?.totalPoints || 0,
+            updatedAt: new Date().toISOString()
+          })
+        } catch (error) {
+          console.error('Error updating leaderboard in Firebase:', error)
+        }
+      }
       return newLeaderboard
     })
   }
@@ -266,28 +387,44 @@ export function UserProvider({ children }: { children: ReactNode }) {
     return userEntry?.rank || 0
   }
 
-  const updateProfile = (newProfile: UserProfile) => {
+  const updateProfile = async (newProfile: UserProfile) => {
     setProfile(newProfile)
-    localStorage.setItem("userProfile", JSON.stringify(newProfile))
-    localStorage.setItem("profileCompleted", "true")
-    localStorage.setItem("isLoggedIn", "true") // Ensure login status is maintained
+    
+    if (user) {
+      try {
+        await updateDoc(doc(db, 'users', user.uid), {
+          ...newProfile,
+          profileCompleted: true,
+          updatedAt: new Date().toISOString()
+        })
+      } catch (error) {
+        console.error('Error updating profile in Firebase:', error)
+        // Fallback to localStorage
+        localStorage.setItem("userProfile", JSON.stringify(newProfile))
+        localStorage.setItem("profileCompleted", "true")
+      }
+    }
   }
 
   const clearUserData = () => {
     setProfile(null)
     setFavorites([])
     setQuizHistory([])
-    localStorage.removeItem("userProfile")
-    localStorage.removeItem("userFavorites")
-    localStorage.removeItem("quizHistory")
-    localStorage.removeItem("profileCompleted") // Clear the completion flag
-    localStorage.removeItem("isLoggedIn") // Clear login status
-    // Keep likes but reset user's liked status
+    setWeeklyLeaderboard([])
+    // Reset likes to not show user as having liked anything
     const resetLikes = Object.fromEntries(
       Object.entries(likes).map(([key, value]) => [key, { ...value, userLiked: false }]),
     )
     setLikes(resetLikes)
-    localStorage.setItem("userLikes", JSON.stringify(resetLikes))
+    
+    // Clean up localStorage for migration
+    localStorage.removeItem("userProfile")
+    localStorage.removeItem("userFavorites")
+    localStorage.removeItem("quizHistory")
+    localStorage.removeItem("profileCompleted")
+    localStorage.removeItem("isLoggedIn")
+    localStorage.removeItem("userLikes")
+    localStorage.removeItem("weeklyLeaderboard")
   }
 
   return (

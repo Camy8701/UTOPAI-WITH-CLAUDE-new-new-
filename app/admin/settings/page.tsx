@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import AdminRouteGuard from '@/components/admin-route-guard'
+import { useAdminAuth } from '@/hooks/use-admin-auth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,7 +22,7 @@ import { Settings, Mail, Lock, Shield, CheckCircle, AlertCircle, ArrowLeft } fro
 
 export default function AdminSettingsPage() {
   const router = useRouter()
-  const [isAuthorized, setIsAuthorized] = useState(false)
+  const { user: adminUser } = useAdminAuth()
   const [isLoading, setIsLoading] = useState(true)
   
   // Settings state
@@ -40,21 +42,11 @@ export default function AdminSettingsPage() {
   const [success, setSuccess] = useState("")
 
   useEffect(() => {
-    // Check if user is admin
-    if (typeof window !== "undefined") {
-      const isAdmin = localStorage.getItem("isAdminLoggedIn") === "true"
-      const adminEmail = localStorage.getItem("adminEmail")
-
-      if (!isAdmin || adminEmail !== "utopaiblog@gmail.com") {
-        router.push("/admin/login")
-        return
-      }
-
-      setCurrentEmail(adminEmail || "")
-      setIsAuthorized(true)
+    if (adminUser) {
+      setCurrentEmail(adminUser.email || "")
     }
     setIsLoading(false)
-  }, [router])
+  }, [adminUser])
 
   const generateVerificationCode = () => {
     return Math.random().toString(36).substring(2, 8).toUpperCase()
@@ -156,13 +148,13 @@ export default function AdminSettingsPage() {
       return
     }
 
-    // Update email in localStorage
-    localStorage.setItem("adminEmail", newEmail)
+    // Note: Email update would be handled through Firebase Auth in production
+    // This is a placeholder for admin email management
     setCurrentEmail(newEmail)
     setNewEmail("")
     setShowEmailVerification(false)
     setVerificationCode("")
-    setSuccess("Email updated successfully!")
+    setSuccess("Email update verified! In production, this would update the Firebase Auth account.")
     setError("")
   }
 
@@ -183,29 +175,9 @@ export default function AdminSettingsPage() {
     setError("")
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading settings...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400">Redirecting to admin login...</p>
-        </div>
-      </div>
-    )
-  }
 
   return (
+    <AdminRouteGuard>
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
@@ -411,5 +383,6 @@ export default function AdminSettingsPage() {
         </DialogContent>
       </Dialog>
     </div>
+    </AdminRouteGuard>
   )
 }

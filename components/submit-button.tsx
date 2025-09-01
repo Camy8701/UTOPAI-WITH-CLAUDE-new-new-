@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useState, useEffect } from "react"
+import { useFirebaseAuth } from '@/components/firebase-auth-provider'
 
 type SubmitButtonProps = {
   className?: string
@@ -10,17 +11,15 @@ type SubmitButtonProps = {
 
 export default function SubmitButton({ className = "" }: SubmitButtonProps) {
   const router = useRouter()
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const { user } = useFirebaseAuth()
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     setMounted(true)
-    const loggedInStatus = localStorage.getItem("isLoggedIn") === "true"
-    setIsLoggedIn(loggedInStatus)
   }, [])
 
   const handleClick = () => {
-    if (!isLoggedIn) {
+    if (!user) {
       router.push("/login")
     } else {
       router.push("/submit")

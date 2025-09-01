@@ -19,14 +19,16 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { FileText, Plus, Search, Filter, Edit, Trash2, Eye, Calendar, User, Tag, Save, X, Globe, Upload, Image as ImageIcon, Music } from "lucide-react"
+import AdminRouteGuard from '@/components/admin-route-guard'
+import { useAdminAuth } from '@/hooks/use-admin-auth'
 import { useFirebaseAuth } from "@/components/firebase-auth-provider"
 import { BlogPostsAdmin, BlogPost, POST_CATEGORIES, uploadFile, generateSlug } from "@/lib/firebase-admin"
 import { toast } from "sonner"
 
 export default function PostsPage() {
   const router = useRouter()
+  const { user: adminUser } = useAdminAuth()
   const { user } = useFirebaseAuth()
-  const [isAuthorized, setIsAuthorized] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [posts, setPosts] = useState<BlogPost[]>([])
@@ -87,20 +89,10 @@ export default function PostsPage() {
   }
 
   useEffect(() => {
-    // Check if user is admin
-    if (typeof window !== "undefined") {
-      const isAdmin = localStorage.getItem("isAdminLoggedIn") === "true"
-      const adminEmail = localStorage.getItem("adminEmail")
-
-      if (!isAdmin || adminEmail !== "utopaiblog@gmail.com") {
-        router.push("/admin/login")
-        return
-      }
-
-      setIsAuthorized(true)
+    if (adminUser) {
       loadPosts()
     }
-  }, [router])
+  }, [adminUser])
 
   useEffect(() => {
     let filtered = posts
@@ -360,29 +352,9 @@ export default function PostsPage() {
       : "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200"
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading posts...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400">Redirecting to admin login...</p>
-        </div>
-      </div>
-    )
-  }
 
   return (
+    <AdminRouteGuard>
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
@@ -967,5 +939,6 @@ export default function PostsPage() {
         </DialogContent>
       </Dialog>
     </div>
+    </AdminRouteGuard>
   )
 }

@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import AdminRouteGuard from '@/components/admin-route-guard'
+import { useAdminAuth } from '@/hooks/use-admin-auth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -39,7 +41,7 @@ interface MediaFile {
 export default function AdminMediaPage() {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [isAuthorized, setIsAuthorized] = useState(false)
+  const { user: adminUser } = useAdminAuth()
   const [isLoading, setIsLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [files, setFiles] = useState<MediaFile[]>([])
@@ -51,26 +53,11 @@ export default function AdminMediaPage() {
   const [showFileDialog, setShowFileDialog] = useState(false)
 
   useEffect(() => {
-    // Check if user is admin
-    if (typeof window !== 'undefined') {
-      const isAdmin = localStorage.getItem('isAdminLoggedIn') === 'true'
-      const adminEmail = localStorage.getItem('adminEmail')
-
-      if (!isAdmin || adminEmail !== 'utopaiblog@gmail.com') {
-        router.push('/admin/login')
-        return
-      }
-
-      setIsAuthorized(true)
-    }
-    setIsLoading(false)
-  }, [router])
-
-  useEffect(() => {
-    if (isAuthorized) {
+    if (adminUser) {
       loadFiles()
     }
-  }, [isAuthorized])
+    setIsLoading(false)
+  }, [adminUser])
 
   useEffect(() => {
     // Filter files based on search term and type filter
@@ -185,29 +172,9 @@ export default function AdminMediaPage() {
     totalSize: files.reduce((acc, file) => acc + file.size, 0)
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading media library...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!isAuthorized) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400">Redirecting to admin login...</p>
-        </div>
-      </div>
-    )
-  }
 
   return (
+    <AdminRouteGuard>
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40">
@@ -591,5 +558,6 @@ export default function AdminMediaPage() {
         </Dialog>
       </main>
     </div>
+    </AdminRouteGuard>
   )
 }
