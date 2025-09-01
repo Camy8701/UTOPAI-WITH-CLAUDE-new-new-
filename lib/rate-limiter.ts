@@ -42,8 +42,8 @@ export const RATE_LIMIT_CONFIGS = {
   // Quiz submissions - moderate
   quiz: {
     windowMs: 5 * 60 * 1000,   // 5 minutes
-    maxRequests: 10,           // 10 quiz attempts per 5 minutes
-    message: 'Too many quiz attempts. Please wait before trying again.',
+    maxRequests: 50,           // 50 quiz requests per 5 minutes (includes leaderboard views)
+    message: 'Too many quiz requests. Please wait before trying again.',
   },
   
   // General API - lenient

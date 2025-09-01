@@ -217,22 +217,57 @@ export function hasPermission(adminUser: AdminUser, permission: string): boolean
 
 // Verify JWT token and get admin user
 export async function verifyAdminToken(token: string): Promise<AdminUser | null> {
-  if (!adminAuth) {
-    console.warn('Cannot verify admin token - Firebase Admin SDK not initialized')
-    return null
+  // First try Firebase Admin SDK approach
+  if (adminAuth) {
+    try {
+      const decodedToken = await adminAuth.verifyIdToken(token)
+      const adminUser = await getAdminUser(decodedToken.uid)
+      
+      if (adminUser && adminUser.isActive) {
+        return adminUser
+      }
+      
+      // If no admin record found, check fallback admin
+      if (decodedToken.email === 'utopaiblog@gmail.com') {
+        console.log('🔐 Using fallback admin access for utopaiblog@gmail.com')
+        return {
+          uid: decodedToken.uid,
+          email: decodedToken.email,
+          displayName: decodedToken.name || 'Admin',
+          role: 'super_admin',
+          permissions: ROLE_PERMISSIONS.super_admin,
+          isActive: true,
+          createdAt: new Date().toISOString(),
+        }
+      }
+    } catch (error) {
+      console.error('Error verifying admin token:', error)
+    }
+  } else {
+    console.warn('Firebase Admin SDK not initialized - using client-side verification')
+    
+    // Fallback: Use Firebase client SDK to verify token
+    try {
+      const { auth } = await import('@/lib/firebase')
+      if (auth.currentUser && await auth.currentUser.getIdToken() === token) {
+        const email = auth.currentUser.email
+        if (email === 'utopaiblog@gmail.com') {
+          console.log('🔐 Using fallback client-side admin verification for utopaiblog@gmail.com')
+          return {
+            uid: auth.currentUser.uid,
+            email: email,
+            displayName: auth.currentUser.displayName || 'Admin',
+            role: 'super_admin',
+            permissions: ROLE_PERMISSIONS.super_admin,
+            isActive: true,
+            createdAt: new Date().toISOString(),
+          }
+        }
+      }
+    } catch (clientError) {
+      console.error('Client-side admin verification failed:', clientError)
+    }
   }
   
-  try {
-    const decodedToken = await adminAuth.verifyIdToken(token)
-    const adminUser = await getAdminUser(decodedToken.uid)
-    
-    if (!adminUser || !adminUser.isActive) {
-      return null
-    }
-    
-    return adminUser
-  } catch (error) {
-    console.error('Error verifying admin token:', error)
-    return null
-  }
+  return null
 }
