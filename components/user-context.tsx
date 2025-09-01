@@ -73,8 +73,8 @@ type UserContextType = {
   toggleLike: (id: string) => void
   getLikeCount: (id: string) => number
   isLiked: (id: string) => boolean
-  updateProfile: (profile: UserProfile) => void
-  addQuizResult: (score: number, totalQuestions: number) => void
+  updateProfile: (profile: UserProfile) => Promise<void>
+  addQuizResult: (score: number, totalQuestions: number) => Promise<void>
   getWeeklyRank: () => number
   clearUserData: () => void
 }
@@ -298,7 +298,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     return likes[id]?.userLiked || false
   }
 
-  const addQuizResult = (score: number, totalQuestions: number) => {
+  const addQuizResult = async (score: number, totalQuestions: number) => {
     if (!profile) return
 
     const now = new Date()
@@ -333,6 +333,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
     // Update leaderboard - use current profile state
     const currentProfile = profile
+    let updatedLeaderboard: LeaderboardEntry[] = []
+    
     setWeeklyLeaderboard((prev) => {
       const userIndex = prev.findIndex((entry) => entry.userId === currentProfile.id)
       let newLeaderboard = [...prev]
@@ -363,22 +365,27 @@ export function UserProvider({ children }: { children: ReactNode }) {
         rank: index + 1,
       }))
 
-      // Update leaderboard in Firebase
-      if (user) {
-        try {
+      updatedLeaderboard = newLeaderboard
+      return newLeaderboard
+    })
+
+    // Update leaderboard in Firebase (outside of state setter)
+    if (user && currentProfile) {
+      try {
+        const userEntry = updatedLeaderboard.find(entry => entry.userId === user.uid)
+        if (userEntry) {
           await setDoc(doc(db, 'leaderboard', user.uid), {
             name: currentProfile.name,
             avatar: currentProfile.avatar,
-            weeklyPoints: newLeaderboard.find(entry => entry.userId === user.uid)?.weeklyPoints || 0,
-            totalPoints: newLeaderboard.find(entry => entry.userId === user.uid)?.totalPoints || 0,
+            weeklyPoints: userEntry.weeklyPoints,
+            totalPoints: userEntry.totalPoints,
             updatedAt: new Date().toISOString()
           })
-        } catch (error) {
-          console.error('Error updating leaderboard in Firebase:', error)
         }
+      } catch (error) {
+        console.error('Error updating leaderboard in Firebase:', error)
       }
-      return newLeaderboard
-    })
+    }
   }
 
   const getWeeklyRank = () => {
