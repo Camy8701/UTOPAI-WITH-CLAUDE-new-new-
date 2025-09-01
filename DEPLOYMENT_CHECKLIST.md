@@ -1,73 +1,90 @@
 # UTOP-AI Deployment Checklist
 
-## ✅ Environment Variables in Vercel
-Make sure all 5 environment variables are set:
-- `NEXT_PUBLIC_SUPABASE_URL` = https://ovizewmqyclbebotemwl.supabase.co
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-- `SUPABASE_SERVICE_ROLE_KEY` = sb_secret_t9123ITQ4ythtICSR6gyAA_TZr8JWQ3
-- `RESEND_API_KEY` = re_ch7dCzmD_9cLPf1qF5rSvTPeQyJFtW3GN
-- `ADMIN_EMAIL` = utopaiblog@gmail.com
+## ✅ Environment Variables in Netlify
+Make sure all Firebase environment variables are set:
 
-All should be checked for Production, Preview, and Development environments.
+### Firebase Client (Public)
+- `NEXT_PUBLIC_FIREBASE_API_KEY` = your_firebase_api_key
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` = your_project.firebaseapp.com
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID` = your_project_id
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` = your_project.appspot.com
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` = your_sender_id
+- `NEXT_PUBLIC_FIREBASE_APP_ID` = your_app_id
+- `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` = your_measurement_id (optional)
 
-## 🔧 Supabase Configuration Required
+### Firebase Admin (Server-side)
+- `FIREBASE_PROJECT_ID` = your_project_id
+- `FIREBASE_CLIENT_EMAIL` = firebase-adminsdk-xxxxx@your_project.iam.gserviceaccount.com
+- `FIREBASE_ADMIN_PRIVATE_KEY_BASE64` = your_base64_encoded_private_key
+
+### Additional Services
+- `RESEND_API_KEY` = your_resend_api_key (for email functionality)
+- `ADMIN_EMAIL` = your_admin_email
+
+All should be set for Production environment in Netlify.
+
+## 🔧 Firebase Configuration Required
 
 ### 1. Google OAuth Setup
-In Supabase Dashboard → Authentication → Providers → Google:
-- Enable Google provider
-- Add your Vercel deployment URL to redirect URLs:
-  - `https://your-deployment.vercel.app/auth/callback`
-  - `https://your-custom-domain.com/auth/callback` (if using custom domain)
+In Firebase Console → Authentication → Providers → Google:
+- Enable Google sign-in provider
+- Add your Netlify deployment URL to authorized domains:
+  - `your-site-name.netlify.app`
+  - Your custom domain (if using one)
 
-### 2. Site URL Configuration
-In Supabase Dashboard → Authentication → URL Configuration:
-- Site URL: `https://your-deployment.vercel.app` (or your custom domain)
-- Redirect URLs: 
-  - `https://your-deployment.vercel.app/auth/callback`
-  - `https://your-custom-domain.com/auth/callback`
+### 2. Authorized Domains
+In Firebase Console → Authentication → Settings → Authorized domains:
+- Add your Netlify domain: `your-site-name.netlify.app`
+- Add your custom domain if applicable
+- Localhost should already be included for development
 
-### 3. Email Templates (if using email auth)
-In Supabase Dashboard → Authentication → Email Templates:
-- Confirm signup: Update redirect URL to your domain
-- Reset password: Update redirect URL to your domain
+### 3. Firestore Security Rules
+Ensure your Firestore security rules are properly configured:
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Add your security rules here
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Admin-only collections
+    match /admins/{document} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+  }
+}
+```
 
-## 🚨 Common Issues & Fixes
+## 🚨 Pre-Deployment Checks
 
-### Auth Not Working
-1. **Check Supabase redirect URLs** - Must match your deployment URL exactly
-2. **Verify Google OAuth credentials** - Must be configured in Supabase
-3. **Check console errors** - Look for specific error messages
-4. **Test environment variables** - Visit `/test-deployment` page on your site
+1. **Check Firebase connection** - Test in Firebase Console
+2. **Verify Google OAuth** - Test login functionality locally
+3. **Check admin access** - Ensure admin users can authenticate
+4. **Test email functionality** - Verify RESEND integration works
+5. **Check environment variables** - All required vars are set in Netlify
 
-### Environment Variables Not Loading
-1. **Redeploy after adding env vars** - Vercel requires redeploy
-2. **Check all environments checked** - Production, Preview, Development
-3. **Verify variable names** - Must match exactly (case-sensitive)
+## 📋 Post-Deployment Verification
 
-### Database Errors
-1. **Check Supabase connection** - Test in dashboard
-2. **Verify table permissions** - RLS policies must allow access
-3. **Check user profiles table** - Must exist for user creation
+After deployment, verify these work:
+- [ ] Homepage loads correctly
+- [ ] User authentication (Google OAuth)
+- [ ] Admin dashboard access
+- [ ] Contact form sends emails
+- [ ] Blog post creation/editing
+- [ ] Text-to-speech functionality (if configured)
 
-## 📝 Testing Steps
+## 🔍 Troubleshooting Common Issues
 
-1. Visit your deployment URL
-2. Open browser dev tools (F12) → Console tab
-3. Try signing up with Google
-4. Check for any error messages
-5. Try email signup/signin
-6. Verify user profile creation works
+- Firebase errors: Check your environment variables match Firebase console
+- OAuth errors: Verify authorized domains include your deployment URL  
+- Admin access issues: Check admin user is properly configured in Firestore
+- Email not sending: Verify RESEND_API_KEY is correct and account is active
 
-## 🔍 Debug URLs
+## 📝 Notes
 
-- Test deployment status: `https://your-site.vercel.app/test-deployment`
-- Auth error page: `https://your-site.vercel.app/auth/auth-code-error`
-- Supabase logs: Check your Supabase dashboard → Logs
-
-## 📧 Next Steps
-
-Please provide:
-1. Your Vercel deployment URL
-2. Screenshot of any error messages
-3. Console errors from browser dev tools
-4. Confirmation that Supabase OAuth redirect URLs are updated
+- Environment variables are case-sensitive
+- Make sure to restart deployment after changing environment variables
+- Firebase Admin SDK requires proper service account configuration
+- Check Netlify function logs for server-side errors

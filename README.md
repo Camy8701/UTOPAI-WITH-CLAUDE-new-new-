@@ -15,9 +15,9 @@ A modern AI-focused blog platform built with Next.js, featuring AI stories, news
 
 - **Framework**: Next.js 15.2.4 with App Router
 - **Styling**: Tailwind CSS + shadcn/ui components
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth with Google OAuth
-- **Deployment**: Vercel
+- **Database**: Firebase Firestore
+- **Authentication**: Firebase Auth with Google OAuth
+- **Deployment**: Netlify
 - **Language**: TypeScript
 
 ## Getting Started
@@ -26,8 +26,8 @@ A modern AI-focused blog platform built with Next.js, featuring AI stories, news
 
 - Node.js 18+ 
 - npm or yarn
-- Supabase account
-- Google OAuth credentials (see GOOGLE_OAUTH_SETUP.md)
+- Firebase account
+- Google OAuth credentials
 
 ### Installation
 
@@ -49,12 +49,19 @@ cp .env.example .env.local
 
 Fill in your environment variables:
 \`\`\`env
-# Supabase (Required)
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+# Firebase (Required)
+NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
 
-# ElevenLabs (Optional - for text-to-speech)
-ELEVENLABS_API_KEY=your_elevenlabs_api_key
+# Firebase Admin (Server-side)
+FIREBASE_PROJECT_ID=your_project_id
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxxx@your_project.iam.gserviceaccount.com
+FIREBASE_ADMIN_PRIVATE_KEY_BASE64=your_base64_encoded_private_key
+
 \`\`\`
 
 4. Run the development server:
@@ -77,7 +84,7 @@ npm run dev
 ├── components/            # Reusable components
 │   ├── ui/                # shadcn/ui components
 │   └── ...                # Custom components
-├── lib/                   # Utility functions and Supabase clients
+├── lib/                   # Utility functions and Firebase clients
 ├── types/                 # TypeScript type definitions
 └── public/                # Static assets
 \`\`\`
@@ -116,17 +123,18 @@ npm run dev
 
 ### Database Schema
 
-The application uses Supabase with the following main tables:
-- `blog_posts` - Blog posts and articles
-- `profiles` - User profiles and authentication
+The application uses Firebase Firestore with the following main collections:
+- `posts` - Blog posts and articles
+- `users` - User profiles and authentication data
 - `comments` - User comments on posts
 - `likes` - User likes on posts and comments
 - `saved_posts` - User saved posts
 - `activities` - User activity tracking
+- `admins` - Admin user management
 
 ### API Routes
 
-- `/api/auth/*` - Supabase authentication
+- `/api/admin/*` - Admin authentication and management
 - `/api/blog-posts/*` - Post management
 - `/api/comments/*` - Comment management
 - `/api/likes/*` - Like functionality

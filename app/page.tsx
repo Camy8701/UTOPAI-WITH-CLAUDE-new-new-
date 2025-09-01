@@ -183,7 +183,6 @@ THE END`
     setMounted(true)
   }, [])
 
-  // Removed chatbot functionality - using direct audio player instead
 
   const handleStoryAction = (story: StoryContent, action: "read" | "listen") => {
     if (action === "read") {
