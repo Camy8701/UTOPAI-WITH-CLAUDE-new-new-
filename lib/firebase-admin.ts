@@ -84,15 +84,15 @@ export function calculateReadTime(content: string): number {
 export async function uploadFile(
   file: File, 
   path: string, 
+  userId?: string,
   postId?: string
 ): Promise<string> {
   try {
-    // Check if user is authenticated
-    const currentUser = auth.currentUser;
-    console.log('Current user for upload:', currentUser?.uid || 'No user authenticated');
+    // Check if user ID is provided
+    console.log('Upload initiated for user:', userId || 'No user provided');
     
-    if (!currentUser) {
-      throw new Error('User must be authenticated to upload files. Please log in.');
+    if (!userId) {
+      throw new Error('User ID must be provided to upload files. Please log in.');
     }
     
     // Validate file
@@ -143,7 +143,7 @@ export async function uploadFile(
     
     // Provide user-friendly error messages with specific HTTP status info
     if (error.code === 'storage/unauthorized') {
-      throw new Error(`Upload unauthorized for user ${currentUser?.uid || 'unknown'}. Firebase Storage rules may be too restrictive.`)
+      throw new Error(`Upload unauthorized for user ${userId || 'unknown'}. Firebase Storage rules may be too restrictive.`)
     } else if (error.code === 'storage/canceled') {
       throw new Error('Upload was canceled.')
     } else if (error.code === 'storage/unknown') {

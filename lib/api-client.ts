@@ -40,9 +40,9 @@ export async function apiRequest(endpoint: string, options: RequestInit = {}) {
       hasAuth: !!idToken,
       userId: user?.uid,
       headers: {
-        'Content-Type': defaultOptions.headers['Content-Type'],
-        'authorization': defaultOptions.headers['authorization'] ? 'Bearer [REDACTED]' : 'None',
-        'x-user-id': defaultOptions.headers['x-user-id'] || 'None'
+        'Content-Type': (defaultOptions.headers as Record<string, string>)?.['Content-Type'],
+        'authorization': (defaultOptions.headers as Record<string, string>)?.['authorization'] ? 'Bearer [REDACTED]' : 'None',
+        'x-user-id': (defaultOptions.headers as Record<string, string>)?.['x-user-id'] || 'None'
       }
     })
 

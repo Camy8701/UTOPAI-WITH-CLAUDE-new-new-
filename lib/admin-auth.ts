@@ -1,6 +1,14 @@
 import { NextRequest } from 'next/server'
-import { adminAuth, getAdminUser, type AdminUser } from '@/lib/firebase-server'
 import { cookies } from 'next/headers'
+import { AdminUser } from '@/types'
+
+// TODO: Implement proper Firebase Admin Auth
+// Currently disabled due to missing Firebase Admin SDK setup
+const adminAuth = null;
+const getAdminUser = async (uid: string): Promise<AdminUser | null> => {
+  console.warn('Admin authentication not implemented');
+  return null;
+};
 
 /**
  * Verify admin session from HTTP-only cookie
@@ -13,7 +21,7 @@ export async function verifyAdminSession(): Promise<AdminUser | null> {
       return null
     }
 
-    const cookieStore = cookies()
+    const cookieStore = await cookies()
     const sessionCookie = cookieStore.get('admin-session')?.value
 
     if (!sessionCookie) {

@@ -16,20 +16,22 @@ export interface ContentStatsResponse {
 }
 
 export async function fetchUserStats(): Promise<UserStatsResponse> {
-  // TODO: replace with real API/database call
+  // Note: Mock data - admin features are disabled
+  console.warn('Admin data service is using mock data')
   return {
-    totalUsers: 2847,
-    activeUsers: 1994,
-    newUsersThisMonth: 312,
+    totalUsers: 0,
+    activeUsers: 0,
+    newUsersThisMonth: 0,
   }
 }
 
 export async function fetchContentStats(): Promise<ContentStatsResponse> {
-  // TODO: replace with real API/database call
+  // Note: Mock data - admin features are disabled  
+  console.warn('Admin data service is using mock data')
   return {
-    totalPosts: 642,
-    publishedPosts: 587,
-    drafts: 55,
+    totalPosts: 0,
+    publishedPosts: 0,
+    drafts: 0,
   }
 }
 

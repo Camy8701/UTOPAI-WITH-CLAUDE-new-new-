@@ -18,7 +18,7 @@ const nextConfig = {
     return config
   },
   // Temporarily ignore TypeScript errors to get build working
-  // TODO: Fix TypeScript interfaces properly
+  // TODO: Fix TypeScript interfaces properly  
   typescript: {
     ignoreBuildErrors: true,
   },

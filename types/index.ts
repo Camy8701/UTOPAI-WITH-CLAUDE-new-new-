@@ -141,3 +141,89 @@ export interface MainNavItem {
   icon?: string
   description?: string
 }
+
+// Blog post related types
+export interface BlogPost {
+  id: string
+  title: string
+  content: string
+  excerpt?: string | null
+  slug: string
+  author_id: string
+  category: string
+  content_type: string
+  section: string
+  published: boolean
+  featured: boolean
+  like_count: number
+  comment_count: number
+  view_count: number
+  thumbnail_url?: string | null
+  audio_url?: string | null
+  video_url?: string | null
+  read_time?: string | null
+  created_at: string
+  updated_at: string
+  published_at?: string | null
+}
+
+// Story content interface for homepage
+export interface StoryContent {
+  id: string
+  title: string
+  content: string
+  image: string
+  hasStory: boolean
+  date: string
+  description: string
+  slug: string
+  excerpt?: string | null
+  category: string
+  content_type: string
+  section: string
+  published: boolean
+  featured: boolean
+  like_count: number
+  comment_count: number
+  view_count: number
+  thumbnail_url?: string | null
+  audio_url?: string | null
+  video_url?: string | null
+  read_time?: string | null
+  created_at: string
+  updated_at: string
+  published_at?: string | null
+}
+
+// User profile types
+export interface UserProfile {
+  id: string
+  email: string
+  full_name?: string | null
+  avatar_url?: string | null
+  google_id?: string | null
+  quiz_points?: number
+  total_quiz_attempts?: number
+  created_at: string
+  updated_at: string
+}
+
+// Extended Firebase User type
+export interface FirebaseUser {
+  uid: string
+  email: string | null
+  displayName: string | null
+  photoURL: string | null
+  emailVerified: boolean
+  user_metadata?: {
+    full_name?: string
+    avatar_url?: string
+  }
+}
+
+// Audit context type
+export interface AuditContextType {
+  logAction: (action: string, resource: string, details?: Record<string, any>) => Promise<void>
+  clearLogs: () => Promise<void>
+  exportLogs: (format: 'json' | 'csv') => Promise<void>
+}

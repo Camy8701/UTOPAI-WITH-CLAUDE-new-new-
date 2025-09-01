@@ -106,7 +106,8 @@ function getClientIP(request: NextRequest): string {
   }
   
   // Fallback to connection IP (might be proxy IP)
-  return request.ip || 'unknown'
+  // Note: request.ip is not available in NextRequest, using fallback
+  return 'unknown'
 }
 
 /**
