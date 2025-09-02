@@ -4,7 +4,7 @@ import { useEffect, useState, lazy } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Share2, ArrowRight, MessageCircle } from "lucide-react"
+import { Share2, ArrowRight, MessageCircle, X } from "lucide-react"
 import { StoryActionButtons } from "@/components/story-action-buttons"
 import { useFirebaseAuth } from "@/components/firebase-auth-provider"
 import { useBlogPosts } from "@/hooks/use-blog-posts"
@@ -22,6 +22,9 @@ import { getRecentNewsArticles, type NewsArticle } from "@/lib/news-data"
 import DigitalProductsCarousel from "@/components/digital-products-carousel"
 import ContactModal from "@/components/contact-modal"
 import AudioPlayerModal from "@/components/audio-player-modal"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 
 // Lazy load heavy components
 
@@ -969,7 +972,7 @@ THE END`
                 staggerDelay={0.05}
               >
                 {(() => {
-                  // Convert Firebase news to NewsArticle format
+                  // Convert Firebase news to NewsArticle format with audio support
                   const firebaseArticles = firebaseNews.map(post => ({
                     id: parseInt(post.id || '0'),
                     title: post.title,
@@ -979,7 +982,8 @@ THE END`
                     date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
                     author: post.author || 'AI Blog Team',
                     image: post.thumbnail_url || '/images/ai-news-default.webp',
-                    readTime: `${post.read_time || 5} min read`
+                    readTime: `${post.read_time || 5} min read`,
+                    audio_url: post.audio_url || null // Add audio support for Firebase news
                   }))
                   
                   // Combine Firebase and static articles, then take latest 6
@@ -1015,19 +1019,48 @@ THE END`
                       </div>
 
                       <div className="space-y-3">
-                        <motion.button
-                          className="w-full bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-medium"
-                          whileHover={{
-                            scale: 1.05,
-                            y: -2,
-                            boxShadow: "0 10px 25px rgba(147, 51, 234, 0.3)",
-                          }}
-                          whileTap={{ scale: 0.95 }}
-                          transition={{ duration: 0.2 }}
-                          onClick={() => handleNewsRead(article)}
-                        >
-                          Read
-                        </motion.button>
+                        {/* Read and Listen Buttons */}
+                        <div className="flex gap-3">
+                          <motion.button
+                            className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-medium shadow-lg flex-1"
+                            whileHover={{ 
+                              scale: 1.05, 
+                              y: -2, 
+                              boxShadow: "0 10px 25px rgba(147, 51, 234, 0.3)" 
+                            }}
+                            whileTap={{ scale: 0.95 }}
+                            transition={{ duration: 0.2 }}
+                            onClick={() => handleNewsRead(article)}
+                          >
+                            Read
+                          </motion.button>
+
+                          <motion.button
+                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-xl font-medium shadow-lg"
+                            whileHover={{ 
+                              scale: 1.05, 
+                              y: -2, 
+                              boxShadow: "0 10px 25px rgba(239, 68, 68, 0.3)" 
+                            }}
+                            whileTap={{ scale: 0.95 }}
+                            transition={{ duration: 0.2 }}
+                            onClick={() => {
+                              // Check if article has audio file
+                              if (article.audio_url && article.audio_url.trim()) {
+                                setCurrentAudio({
+                                  url: article.audio_url,
+                                  title: article.title,
+                                  description: article.excerpt || 'Listen to this article'
+                                })
+                                setAudioPlayerOpen(true)
+                              } else {
+                                console.log('No audio URL found for news article')
+                              }
+                            }}
+                          >
+                            Listen
+                          </motion.button>
+                        </div>
                         
                         {/* News Article Share Action - No database interactions for static articles */}
                         <div className="flex gap-2 justify-start">
@@ -1168,6 +1201,53 @@ THE END`
               description={currentAudio.description}
             />
           )}
+          
+          {/* News Article Modal */}
+          <Dialog open={newsModalOpen} onOpenChange={() => setNewsModalOpen(false)}>
+            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto bg-slate-900 border-slate-700">
+              <DialogHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1 pr-4">
+                    <Badge className="mb-3 bg-purple-600 hover:bg-purple-700">{selectedArticle?.category}</Badge>
+                    <DialogTitle className="text-2xl font-bold text-white mb-4 leading-tight">
+                      {selectedArticle?.title}
+                    </DialogTitle>
+                    <div className="flex items-center gap-4 text-sm text-gray-400 mb-6">
+                      <span>{selectedArticle?.date}</span>
+                      <span>by {selectedArticle?.author}</span>
+                    </div>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setNewsModalOpen(false)} 
+                    className="text-gray-400 hover:text-white"
+                  >
+                    <X className="w-5 h-5" />
+                  </Button>
+                </div>
+              </DialogHeader>
+
+              {selectedArticle && (
+                <div className="space-y-6">
+                  <div className="relative overflow-hidden rounded-lg">
+                    <Image
+                      src={selectedArticle.image || "/placeholder.svg"}
+                      alt={selectedArticle.title}
+                      width={800}
+                      height={400}
+                      className="w-full h-64 object-cover"
+                    />
+                  </div>
+
+                  <div
+                    className="prose prose-invert max-w-none text-gray-300"
+                    dangerouslySetInnerHTML={{ __html: selectedArticle.content }}
+                  />
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </>
       )}
     </div>

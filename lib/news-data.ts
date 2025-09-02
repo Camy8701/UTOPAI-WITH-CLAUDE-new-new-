@@ -8,6 +8,7 @@ export interface NewsArticle {
   image: string
   content: string
   readTime?: string
+  audio_url?: string | null
 }
 
 const getLondonDate = (daysAgo = 0): string => {
