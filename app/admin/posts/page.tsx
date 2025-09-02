@@ -200,7 +200,7 @@ export default function PostsPage() {
       if (editorData.thumbnailFile) {
         try {
           console.log('Uploading thumbnail...', editorData.thumbnailFile.name, editorData.thumbnailFile.size, 'bytes')
-          thumbnailUrl = await uploadFile(editorData.thumbnailFile, 'thumbnails')
+          thumbnailUrl = await uploadFile(editorData.thumbnailFile, 'thumbnails', user.uid)
           console.log('Thumbnail uploaded successfully:', thumbnailUrl)
           toast.success('Thumbnail uploaded successfully!')
         } catch (error) {
@@ -216,7 +216,7 @@ export default function PostsPage() {
       if (editorData.audioFile) {
         try {
           console.log('Uploading audio...', editorData.audioFile.name, editorData.audioFile.size, 'bytes')
-          audioUrl = await uploadFile(editorData.audioFile, 'audio')
+          audioUrl = await uploadFile(editorData.audioFile, 'audio', user.uid)
           console.log('Audio uploaded successfully:', audioUrl)
           toast.success('Audio uploaded successfully!')
         } catch (error) {

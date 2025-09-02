@@ -88,6 +88,11 @@ export async function uploadFile(
   postId?: string
 ): Promise<string> {
   try {
+    // Check if Firebase Storage is initialized
+    if (!storage) {
+      throw new Error('Firebase Storage is not configured. Please check your environment variables.')
+    }
+    
     // Check if user ID is provided
     console.log('Upload initiated for user:', userId || 'No user provided');
     
@@ -112,13 +117,22 @@ export async function uploadFile(
       throw new Error(`File too large. Max size: ${maxSize / 1024 / 1024}MB`)
     }
     
+    // Validate file type
+    if (path === 'thumbnails' && !file.type.startsWith('image/')) {
+      throw new Error('Thumbnail must be an image file (JPG, PNG, GIF, etc.)')
+    }
+    
+    if (path === 'audio' && !file.type.startsWith('audio/')) {
+      throw new Error('Audio file must be an audio format (MP3, WAV, M4A, etc.)')
+    }
+    
     const timestamp = Date.now()
     const filename = `${timestamp}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '')}`
     // Simplified path structure to avoid Storage rules issues
     const fullPath = `${path}/${filename}`
     
     console.log('Uploading to Firebase Storage path:', fullPath)
-    console.log('Storage bucket:', storage.app.options.storageBucket)
+    console.log('Storage bucket:', storage.app?.options?.storageBucket || 'Storage bucket not available')
     
     const storageRef = ref(storage, fullPath)
     console.log('Storage reference created:', storageRef.toString())
@@ -130,7 +144,7 @@ export async function uploadFile(
     console.log('Download URL obtained:', downloadURL)
     
     // Validate URL format
-    if (!downloadURL || !downloadURL.includes('firebase')) {
+    if (!downloadURL || (!downloadURL.includes('firebase') && !downloadURL.includes('googleapis.com'))) {
       throw new Error('Invalid download URL generated')
     }
     
@@ -143,21 +157,25 @@ export async function uploadFile(
     
     // Provide user-friendly error messages with specific HTTP status info
     if (error.code === 'storage/unauthorized') {
-      throw new Error(`Upload unauthorized for user ${userId || 'unknown'}. Firebase Storage rules may be too restrictive.`)
+      throw new Error(`Upload unauthorized for user ${userId || 'unknown'}. Firebase Storage rules may be too restrictive or you may not be properly authenticated.`)
     } else if (error.code === 'storage/canceled') {
       throw new Error('Upload was canceled.')
     } else if (error.code === 'storage/unknown') {
       // Check if this is an HTTP 412 (Precondition Failed)
       const errorMsg = error.message || '';
       if (errorMsg.includes('412')) {
-        throw new Error('Firebase Storage rules are blocking uploads (HTTP 412). Storage rules need to be updated to allow authenticated uploads.')
+        throw new Error('Firebase Storage rules are blocking uploads (HTTP 412). Please contact the administrator to update Storage security rules.')
       }
-      throw new Error(`Storage error: ${errorMsg}. This is likely a Firebase Storage rules issue.`)
+      throw new Error(`Storage error: ${errorMsg}. This is likely a Firebase Storage rules or authentication issue.`)
     } else if (error.code === 'storage/quota-exceeded') {
-      throw new Error('Storage quota exceeded.')
+      throw new Error('Storage quota exceeded. Please contact the administrator.')
+    } else if (error.code === 'storage/object-not-found') {
+      throw new Error('Storage bucket not found. Please check Firebase configuration.')
+    } else if (error.code === 'storage/unauthenticated') {
+      throw new Error('Authentication required for uploads. Please log in and try again.')
     }
     
-    throw new Error(`Upload failed: ${error.message || 'Unknown error'}`)
+    throw new Error(`Upload failed: ${error.message || 'Unknown error'}. Please check your internet connection and try again.`)
   }
 }
 
