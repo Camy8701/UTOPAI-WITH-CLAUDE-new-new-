@@ -20,8 +20,7 @@ const isFirebaseConfigured = () => {
   if (typeof window !== 'undefined') {
     console.log('🔍 Firebase Environment Variables Check:', {
       hasApiKey: !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-      apiKeyPrefix: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.substring(0, 6) || 'undefined',
-      apiKeyFull: process.env.NEXT_PUBLIC_FIREBASE_API_KEY, // Full key for debugging restrictions
+      apiKeyPrefix: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.substring(0, 6) || 'undefined', // Safe partial key only
       hasAuthDomain: !!process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
       hasProjectId: !!process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
       hasStorageBucket: !!process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
