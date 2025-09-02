@@ -55,6 +55,21 @@ export default function Page() {
     published: true,
     limit: 10 
   })
+  
+  // Fetch news articles from Firebase
+  const { posts: firebaseNews, loading: newsLoading } = useFirebasePosts({
+    published: true,
+    contentType: 'news',
+    limit: 6
+  })
+  
+  // Fetch AI tools from Firebase  
+  const { posts: firebaseTools, loading: firebaseToolsLoading } = useFirebasePosts({
+    published: true,
+    contentType: 'tool', 
+    limit: 6
+  })
+  
   const { posts: aiTools, loading: toolsLoading } = useBlogPosts({ 
     section: 'best-ai-tools', 
     limit: 6 
@@ -760,23 +775,60 @@ THE END`
         <section className="py-16 bg-gray-50 dark:bg-gray-800" id="best-ai-tools">
           <AnimateInView>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="text-center mb-12">
-                <h2 className="text-3xl font-bold dark:text-white mb-2">Best AI Tools</h2>
-                <p className="text-gray-600 dark:text-gray-300">
-                  Discover the most innovative AI tools and solutions
-                </p>
+              <div className="flex justify-between items-center mb-12">
+                <div>
+                  <h2 className="text-3xl font-bold dark:text-white mb-2">Best AI Tools</h2>
+                  <p className="text-gray-600 dark:text-gray-300">
+                    Discover the most innovative AI tools and solutions
+                  </p>
+                </div>
+                <Link
+                  href="/best-of-ai"
+                  className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors relative group"
+                >
+                  View all tools
+                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-blue-600 dark:bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                </Link>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {staticAiTools.slice(0, 6).map((tool, i) => (
+                {(() => {
+                  // Convert Firebase tools to tool format
+                  const firebaseToolsConverted = firebaseTools.map(post => ({
+                    title: post.title,
+                    description: post.excerpt || '',
+                    category: post.category || 'AI Tool',
+                    image: post.thumbnail_url || '/placeholder.svg?height=450&width=600',
+                    features: ['AI Powered', 'Easy to Use', 'Versatile'],
+                    featured: post.featured || false,
+                    date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
+                    firebasePost: post // Keep reference to original post for navigation
+                  }))
+                  
+                  // Combine Firebase and static tools, then take latest 6
+                  const allTools = [...firebaseToolsConverted, ...staticAiTools]
+                  return allTools.slice(0, 6)
+                })().map((tool, i) => (
                   <div
                     key={i}
                     className="bg-white rounded-lg shadow-md overflow-hidden dark:bg-gray-800 h-[500px] flex flex-col"
                   >
-                    <div className="relative h-48 bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                      <div className="w-8 h-8 border-2 border-gray-400 dark:border-gray-500 rounded flex items-center justify-center">
-                        <div className="w-4 h-4 border border-gray-400 dark:border-gray-500"></div>
-                      </div>
+                    <div className="relative h-48 overflow-hidden">
+                      {tool.firebasePost?.thumbnail_url ? (
+                        <Image
+                          src={tool.firebasePost.thumbnail_url}
+                          alt={tool.title}
+                          width={600}
+                          height={200}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                          <div className="w-8 h-8 border-2 border-gray-400 dark:border-gray-500 rounded flex items-center justify-center">
+                            <div className="w-4 h-4 border border-gray-400 dark:border-gray-500"></div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     <div className="p-4 flex-1 flex flex-col">
                       <div className="flex justify-between items-start mb-3">
@@ -916,7 +968,24 @@ THE END`
                 delay={0.1}
                 staggerDelay={0.05}
               >
-                {getRecentNewsArticles(6).map((article, i) => (
+                {(() => {
+                  // Convert Firebase news to NewsArticle format
+                  const firebaseArticles = firebaseNews.map(post => ({
+                    id: parseInt(post.id || '0'),
+                    title: post.title,
+                    excerpt: post.excerpt || '',
+                    content: post.content,
+                    category: post.category || 'Industry News',
+                    date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
+                    author: post.author || 'AI Blog Team',
+                    image: post.thumbnail_url || '/images/ai-news-default.webp',
+                    readTime: `${post.read_time || 5} min read`
+                  }))
+                  
+                  // Combine Firebase and static articles, then take latest 6
+                  const allNewsArticles = [...firebaseArticles, ...getRecentNewsArticles(6)]
+                  return allNewsArticles.slice(0, 6)
+                })().map((article, i) => (
                   <PremiumCard key={i} variant="news" className="group overflow-hidden h-[500px] flex flex-col">
                     <div className="relative overflow-hidden aspect-[4/3] h-48">
                       <Image
