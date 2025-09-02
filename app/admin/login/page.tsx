@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
       const idToken = await userCredential.user.getIdToken()
 
       // Send ID token to server for admin verification
-      const response = await fetch('/api/admin/auth', {
+      const response = await fetch('/api/admin/simple-auth', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

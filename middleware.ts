@@ -37,6 +37,7 @@ export async function middleware(request: NextRequest) {
   // Check if this is a protected admin API route
   if (PROTECTED_ADMIN_API_ROUTES.some(route => pathname.startsWith(route)) && 
       pathname !== '/api/admin/auth' && 
+      pathname !== '/api/admin/simple-auth' &&
       pathname !== '/api/admin/setup' &&
       pathname !== '/api/admin/debug') {
     const apiResult = await handleAdminAPIProtection(request)
