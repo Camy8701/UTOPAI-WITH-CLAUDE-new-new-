@@ -185,11 +185,30 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
-  // Admin authentication disabled for security reasons
-  // TODO: Implement proper server-side admin authentication
+  // Check for existing admin session on app load
   useEffect(() => {
-    console.warn('Admin authentication is disabled due to security vulnerabilities')
-    setIsLoading(false)
+    const checkExistingSession = async () => {
+      try {
+        const response = await fetch('/api/admin/verify', {
+          method: 'GET',
+          credentials: 'include'
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          if (data.success && data.adminUser) {
+            setAdminUser(data.adminUser)
+            setIsAdminLoggedIn(true)
+          }
+        }
+      } catch (error) {
+        console.error('Error checking admin session:', error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    checkExistingSession()
   }, [])
 
   const adminLogin = async (
@@ -206,8 +225,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   const adminLogout = async () => {
     try {
-      // Clear server-side session
-      await fetch('/api/admin/auth', {
+      // Clear server-side session using simple-auth endpoint
+      await fetch('/api/admin/simple-auth', {
         method: 'DELETE',
         credentials: 'include'
       })
