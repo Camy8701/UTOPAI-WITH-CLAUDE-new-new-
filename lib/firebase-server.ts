@@ -217,54 +217,33 @@ export function hasPermission(adminUser: AdminUser, permission: string): boolean
 
 // Verify JWT token and get admin user
 export async function verifyAdminToken(token: string): Promise<AdminUser | null> {
-  // First try Firebase Admin SDK approach
-  if (adminAuth) {
-    try {
-      const decodedToken = await adminAuth.verifyIdToken(token)
-      const adminUser = await getAdminUser(decodedToken.uid)
-      
-      if (adminUser && adminUser.isActive) {
-        return adminUser
-      }
-      
-      // If no admin record found, check fallback admin
-      if (decodedToken.email === 'utopaiblog@gmail.com') {
-        console.log('🔐 Using fallback admin access for utopaiblog@gmail.com')
-        return {
-          uid: decodedToken.uid,
-          email: decodedToken.email,
-          displayName: decodedToken.name || 'Admin',
-          role: 'super_admin',
-          permissions: ROLE_PERMISSIONS.super_admin,
-          isActive: true,
-          createdAt: new Date().toISOString(),
-        }
-      }
-    } catch (error) {
-      console.error('Error verifying admin token:', error)
-    }
-  } else {
-    console.warn('Firebase Admin SDK not initialized - using temporary hardcoded fallback')
-    
-    // Temporary fallback: Basic token structure validation for utopaiblog@gmail.com
-    try {
-      // Simple token validation - in production this should be replaced with proper Firebase Admin SDK
-      if (token && token.length > 100) { // Basic token format check
-        console.log('🔐 Using emergency fallback admin verification - requires proper Firebase Admin setup')
-        return {
-          uid: 'fallback-admin-uid',
-          email: 'utopaiblog@gmail.com',
-          displayName: 'Admin',
-          role: 'super_admin',
-          permissions: ROLE_PERMISSIONS.super_admin,
-          isActive: true,
-          createdAt: new Date().toISOString(),
-        }
-      }
-    } catch (fallbackError) {
-      console.error('Fallback admin verification failed:', fallbackError)
-    }
+  if (!adminAuth) {
+    console.error('Firebase Admin SDK not initialized - check environment variables')
+    return null
   }
   
-  return null
+  try {
+    // Verify the Firebase ID token using Firebase Admin SDK
+    const decodedToken = await adminAuth.verifyIdToken(token)
+    
+    // Look up admin user record in Firestore
+    const adminUser = await getAdminUser(decodedToken.uid)
+    
+    if (!adminUser) {
+      console.warn(`User ${decodedToken.email} authenticated but no admin record found`)
+      return null
+    }
+    
+    if (!adminUser.isActive) {
+      console.warn(`Admin user ${adminUser.email} is deactivated`)
+      return null
+    }
+    
+    console.log(`✅ Admin verified: ${adminUser.email} (${adminUser.role})`)
+    return adminUser
+    
+  } catch (error) {
+    console.error('Error verifying admin token:', error)
+    return null
+  }
 }

@@ -37,8 +37,8 @@ export default function AdminLoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password)
       const idToken = await userCredential.user.getIdToken()
 
-      // Send ID token to server for admin verification (using simple endpoint)
-      const response = await fetch('/api/admin/auth-simple', {
+      // Send ID token to server for admin verification
+      const response = await fetch('/api/admin/auth', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -51,8 +51,8 @@ export default function AdminLoginPage() {
         throw new Error(errorData.error || 'Admin authentication failed')
       }
 
-      const { admin } = await response.json()
-      console.log(`✅ Admin authenticated: ${admin.email} (${admin.role})`)
+      const { adminUser } = await response.json()
+      console.log(`✅ Admin authenticated: ${adminUser.email} (${adminUser.role})`)
 
       // Redirect to admin dashboard
       router.push("/admin")
