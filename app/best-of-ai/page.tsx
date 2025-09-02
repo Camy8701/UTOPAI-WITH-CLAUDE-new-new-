@@ -5,6 +5,7 @@ import ReplitModal from "@/components/replit-modal"
 import { useState } from "react"
 import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 import Link from "next/link"
+import { StoryActionButtons } from "@/components/story-action-buttons"
 
 const tools = [
   {
@@ -89,6 +90,7 @@ export default function BestOfAI() {
     image: post.thumbnail_url || '/placeholder.svg?height=450&width=600',
     features: post.content_type === 'tool' ? ['AI Powered', 'Easy to Use', 'Versatile'] : ['Zero Setup', 'Real-time Collaboration', 'Instant Deployment'],
     featured: post.featured || false,
+    firebasePost: post // Keep reference to original Firebase post
   }))
   
   // Combine Firebase tools with static tools
@@ -117,31 +119,47 @@ export default function BestOfAI() {
                   </span>
                 ))}
               </div>
-              <div className="flex justify-between">
-                <button
-                  className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
-                  onClick={() => {
-                    if (i === 0) {
-                      window.open("https://replit.com/refer/panappworld", "_blank")
-                    } else {
-                      alert(`"${tool.title}" will be available soon!`)
-                    }
-                  }}
-                >
-                  Try Free
-                </button>
-                <button
-                  className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
-                  onClick={() => {
-                    if (i === 0) {
-                      setReplitModalOpen(true)
-                    } else {
-                      alert(`"${tool.title}" will be available soon!`)
-                    }
-                  }}
-                >
-                  Learn More
-                </button>
+              <div className="space-y-3">
+                <div className="flex justify-between gap-3">
+                  <button
+                    className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline flex-1"
+                    onClick={() => {
+                      if (i === 0) {
+                        window.open("https://replit.com/refer/panappworld", "_blank")
+                      } else {
+                        alert(`"${tool.title}" will be available soon!`)
+                      }
+                    }}
+                  >
+                    Try Free
+                  </button>
+                  <button
+                    className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline flex-1"
+                    onClick={() => {
+                      if (i === 0) {
+                        setReplitModalOpen(true)
+                      } else {
+                        alert(`"${tool.title}" will be available soon!`)
+                      }
+                    }}
+                  >
+                    Learn More
+                  </button>
+                </div>
+                
+                {/* AI Tool Action Buttons - Like, Comment, Share, Save */}
+                {tool.firebasePost ? (
+                  <StoryActionButtons
+                    postId={tool.firebasePost.id}
+                    slug={tool.firebasePost.slug}
+                    title={tool.title}
+                    description={tool.description || ''}
+                    initialLikeCount={0} // AI tools start with 0 likes
+                    commentCount={0} // AI tools start with 0 comments
+                    size="sm"
+                    className="w-full"
+                  />
+                ) : null}
               </div>
             </div>
           </div>

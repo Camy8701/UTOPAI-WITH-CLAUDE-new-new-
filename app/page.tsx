@@ -898,30 +898,44 @@ THE END`
                           </button>
                         </div>
 
-                        {/* AI Tool Share Action - No database interactions for static tools */}
-                        <div className="flex gap-2 justify-start">
-                          <motion.button
-                            className="flex items-center gap-2 px-2 py-1 text-xs rounded-xl font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 shadow-md transition-all duration-200"
-                            whileHover={{ scale: 1.05, y: -2 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => {
-                              const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/best-of-ai`
-                              if (navigator.share) {
-                                navigator.share({
-                                  title: tool.title,
-                                  text: tool.description,
-                                  url: shareUrl
-                                })
-                              } else {
-                                navigator.clipboard.writeText(shareUrl)
-                                alert('Link copied to clipboard!')
-                              }
-                            }}
-                          >
-                            <Share2 className="h-3 w-3" />
-                            <span>Share</span>
-                          </motion.button>
-                        </div>
+                        {/* AI Tool Action Buttons - Like, Comment, Share, Save */}
+                        {/* Show full action buttons for Firebase tools, limited actions for static tools */}
+                        {tool.firebasePost ? (
+                          <StoryActionButtons
+                            postId={tool.firebasePost.id}
+                            slug={tool.firebasePost.slug}
+                            title={tool.title}
+                            description={tool.description || ''}
+                            initialLikeCount={0} // AI tools start with 0 likes
+                            commentCount={0} // AI tools start with 0 comments
+                            size="sm"
+                            className="w-full mt-2"
+                          />
+                        ) : (
+                          <div className="flex gap-2 justify-start">
+                            <motion.button
+                              className="flex items-center gap-2 px-2 py-1 text-xs rounded-xl font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 shadow-md transition-all duration-200"
+                              whileHover={{ scale: 1.05, y: -2 }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => {
+                                const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/best-of-ai`
+                                if (navigator.share) {
+                                  navigator.share({
+                                    title: tool.title,
+                                    text: tool.description,
+                                    url: shareUrl
+                                  })
+                                } else {
+                                  navigator.clipboard.writeText(shareUrl)
+                                  alert('Link copied to clipboard!')
+                                }
+                              }}
+                            >
+                              <Share2 className="h-3 w-3" />
+                              <span>Share</span>
+                            </motion.button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -975,6 +989,7 @@ THE END`
                   // Convert Firebase news to NewsArticle format with audio support
                   const firebaseArticles = firebaseNews.map(post => ({
                     id: parseInt(post.id || '0'),
+                    firebaseId: post.id || '', // Keep original Firebase ID for actions
                     title: post.title,
                     excerpt: post.excerpt || '',
                     content: post.content,
@@ -983,7 +998,8 @@ THE END`
                     author: post.author || 'AI Blog Team',
                     image: post.thumbnail_url || '/images/ai-news-default.webp',
                     readTime: `${post.read_time || 5} min read`,
-                    audio_url: post.audio_url || null // Add audio support for Firebase news
+                    audio_url: post.audio_url || null, // Add audio support for Firebase news
+                    slug: post.slug || undefined // Keep slug for navigation
                   }))
                   
                   // Combine Firebase and static articles, then take latest 6
@@ -1062,30 +1078,44 @@ THE END`
                           </motion.button>
                         </div>
                         
-                        {/* News Article Share Action - No database interactions for static articles */}
-                        <div className="flex gap-2 justify-start">
-                          <motion.button
-                            className="flex items-center gap-2 px-2 py-1 text-xs rounded-xl font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 shadow-md transition-all duration-200"
-                            whileHover={{ scale: 1.05, y: -2 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => {
-                              const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/news`
-                              if (navigator.share) {
-                                navigator.share({
-                                  title: article.title,
-                                  text: article.excerpt,
-                                  url: shareUrl
-                                })
-                              } else {
-                                navigator.clipboard.writeText(shareUrl)
-                                alert('Link copied to clipboard!')
-                              }
-                            }}
-                          >
-                            <Share2 className="h-3 w-3" />
-                            <span>Share</span>
-                          </motion.button>
-                        </div>
+                        {/* News Article Action Buttons - Like, Comment, Share, Save */}
+                        {/* Show full action buttons for Firebase posts, limited actions for static articles */}
+                        {article.firebaseId ? (
+                          <StoryActionButtons
+                            postId={article.firebaseId}
+                            slug={article.slug}
+                            title={article.title}
+                            description={article.excerpt || ''}
+                            initialLikeCount={0} // News articles start with 0 likes
+                            commentCount={0} // News articles start with 0 comments
+                            size="sm"
+                            className="w-full mt-2"
+                          />
+                        ) : (
+                          <div className="flex gap-2 justify-start">
+                            <motion.button
+                              className="flex items-center gap-2 px-2 py-1 text-xs rounded-xl font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 shadow-md transition-all duration-200"
+                              whileHover={{ scale: 1.05, y: -2 }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => {
+                                const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://utopai.blog'}/news`
+                                if (navigator.share) {
+                                  navigator.share({
+                                    title: article.title,
+                                    text: article.excerpt,
+                                    url: shareUrl
+                                  })
+                                } else {
+                                  navigator.clipboard.writeText(shareUrl)
+                                  alert('Link copied to clipboard!')
+                                }
+                              }}
+                            >
+                              <Share2 className="h-3 w-3" />
+                              <span>Share</span>
+                            </motion.button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </PremiumCard>

@@ -1,5 +1,6 @@
 export interface NewsArticle {
   id: number
+  firebaseId?: string
   title: string
   excerpt: string
   category: string
@@ -9,6 +10,7 @@ export interface NewsArticle {
   content: string
   readTime?: string
   audio_url?: string | null
+  slug?: string
 }
 
 const getLondonDate = (daysAgo = 0): string => {

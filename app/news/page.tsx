@@ -10,6 +10,7 @@ import { Search, X } from "lucide-react"
 import Image from "next/image"
 import { getAllNewsArticles, type NewsArticle } from "@/lib/news-data"
 import { useFirebasePosts } from "@/hooks/use-firebase-posts"
+import { StoryActionButtons } from "@/components/story-action-buttons"
 
 const categories = ["All", "Industry News", "Research", "Policy", "Hardware", "Healthcare", "Ethics", "Business"]
 
@@ -27,6 +28,7 @@ export default function NewsPage() {
   // Convert Firebase posts to NewsArticle format and combine with static data
   const firebaseArticles: NewsArticle[] = firebaseNews.map(post => ({
     id: parseInt(post.id || '0'),
+    firebaseId: post.id || '', // Keep original Firebase ID for actions
     title: post.title,
     excerpt: post.excerpt || '',
     content: post.content,
@@ -34,7 +36,8 @@ export default function NewsPage() {
     date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
     author: post.author || 'AI Blog Team',
     image: post.thumbnail_url || '/images/ai-news-default.webp',
-    readTime: `${post.read_time || 5} min read`
+    readTime: `${post.read_time || 5} min read`,
+    slug: post.slug || undefined // Keep slug for navigation
   }))
 
   const staticArticles = getAllNewsArticles()
@@ -126,15 +129,31 @@ export default function NewsPage() {
                   <span>{article.date}</span>
                   <span>by {article.author}</span>
                 </div>
-                <Button
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleArticleClick(article)
-                  }}
-                >
-                  Read
-                </Button>
+                <div className="space-y-3">
+                  <Button
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleArticleClick(article)
+                    }}
+                  >
+                    Read
+                  </Button>
+                  
+                  {/* News Article Action Buttons - Like, Comment, Share, Save */}
+                  {article.firebaseId ? (
+                    <StoryActionButtons
+                      postId={article.firebaseId}
+                      slug={article.slug}
+                      title={article.title}
+                      description={article.excerpt || ''}
+                      initialLikeCount={0} // News articles start with 0 likes
+                      commentCount={0} // News articles start with 0 comments
+                      size="sm"
+                      className="w-full"
+                    />
+                  ) : null}
+                </div>
               </CardContent>
             </Card>
           ))}
