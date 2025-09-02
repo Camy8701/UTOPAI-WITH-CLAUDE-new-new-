@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { securityLogger, getClientIP } from '@/lib/security-logger'
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,6 +25,14 @@ export async function POST(request: NextRequest) {
       // Check if provided email is authorized (optional for backward compatibility)
       if (userEmail && !allowedAdminEmails.includes(userEmail.toLowerCase())) {
         console.log('❌ Unauthorized email attempt:', userEmail)
+        
+        // SECURITY ENHANCEMENT: Log unauthorized access attempt
+        securityLogger.logUnauthorizedAccess(
+          '/api/admin/simple-auth',
+          getClientIP(request),
+          `Unauthorized email attempt: ${userEmail}`
+        )
+        
         return NextResponse.json(
           { success: false, error: 'Unauthorized email address' },
           { status: 403 }
@@ -49,6 +58,14 @@ export async function POST(request: NextRequest) {
       }
       
       console.log('✅ Simple admin auth successful for utopaiblog@gmail.com')
+      
+      // SECURITY ENHANCEMENT: Log successful authentication
+      securityLogger.logAuthAttempt(
+        adminUser.email,
+        getClientIP(request),
+        request.headers.get('user-agent') || 'unknown',
+        true
+      )
       
       // Create response matching expected format
       const response = NextResponse.json({
@@ -76,6 +93,15 @@ export async function POST(request: NextRequest) {
       
     } else {
       console.log('❌ Invalid or missing Firebase token')
+      
+      // SECURITY ENHANCEMENT: Log failed authentication
+      securityLogger.logAuthAttempt(
+        userEmail || 'unknown',
+        getClientIP(request),
+        request.headers.get('user-agent') || 'unknown',
+        false
+      )
+      
       return NextResponse.json(
         { success: false, error: 'Invalid authentication token' },
         { status: 401 }
