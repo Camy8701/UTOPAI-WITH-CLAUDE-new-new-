@@ -47,15 +47,33 @@ export async function middleware(request: NextRequest) {
     if (apiResult) return apiResult
   }
 
-  // Handle CORS for API routes
+  // Handle CORS and Security Headers for API routes
   if (request.nextUrl.pathname.startsWith('/api/')) {
     const response = NextResponse.next()
 
-    // Add CORS headers
-    response.headers.set('Access-Control-Allow-Origin', request.headers.get('origin') || '*')
+    // SECURITY ENHANCEMENT: Improved CORS policy
+    const origin = request.headers.get('origin')
+    const allowedOrigins = [
+      'https://sweet-crepe-4126e9.netlify.app',
+      'http://localhost:3000',
+      'http://localhost:3001'
+    ]
+    
+    if (allowedOrigins.includes(origin || '')) {
+      response.headers.set('Access-Control-Allow-Origin', origin!)
+    } else if (process.env.NODE_ENV === 'development') {
+      response.headers.set('Access-Control-Allow-Origin', '*')
+    }
+    
     response.headers.set('Access-Control-Allow-Credentials', 'true')
     response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
     response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cookie')
+
+    // SECURITY ENHANCEMENT: Add security headers
+    response.headers.set('X-Frame-Options', 'DENY')
+    response.headers.set('X-Content-Type-Options', 'nosniff')
+    response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.set('X-XSS-Protection', '1; mode=block')
 
     // Handle preflight requests
     if (request.method === 'OPTIONS') {
@@ -64,8 +82,15 @@ export async function middleware(request: NextRequest) {
 
     return response
   }
-
-  return NextResponse.next()
+  
+  // Add security headers to all responses
+  const response = NextResponse.next()
+  response.headers.set('X-Frame-Options', 'DENY')
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  response.headers.set('X-XSS-Protection', '1; mode=block')
+  
+  return response
 }
 
 /**

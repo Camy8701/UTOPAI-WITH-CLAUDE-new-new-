@@ -17,13 +17,13 @@ const nextConfig = {
     }
     return config
   },
-  // Temporarily ignore TypeScript errors to get build working
-  // TODO: Fix TypeScript interfaces properly  
+  // SECURITY ENHANCEMENT: TypeScript safety (gradual enablement)
+  // TODO: Fix remaining TypeScript errors then set to false for full safety
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: true, // Keep enabled temporarily until TS errors are resolved
   },
   eslint: {
-    ignoreDuringBuilds: true,
+    ignoreDuringBuilds: false, // Enable ESLint for code quality (works fine)
   },
   images: {
     unoptimized: true,

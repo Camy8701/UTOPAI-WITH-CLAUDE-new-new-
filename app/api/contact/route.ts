@@ -39,6 +39,7 @@ async function handleContactForm(request: NextRequest) {
       )
     }
 
+    // SECURITY ENHANCEMENT: Input validation and sanitization
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email)) {
@@ -48,23 +49,34 @@ async function handleContactForm(request: NextRequest) {
       )
     }
 
-    // Validate message length
-    if (message.length < 10) {
+    // Length validation
+    if (name.length > 100 || email.length > 254 || reason.length > 100 || message.length > 2000) {
+      return NextResponse.json(
+        { error: 'Input too long. Please keep fields within reasonable limits.' },
+        { status: 400 }
+      )
+    }
+
+    // Basic XSS prevention
+    const sanitize = (input: string) => input.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    
+    const sanitizedData = {
+      name: sanitize(name.trim()),
+      email: email.toLowerCase().trim(),
+      reason: sanitize(reason.trim()),
+      message: sanitize(message.trim())
+    }
+
+    // Validate sanitized message length
+    if (sanitizedData.message.length < 10) {
       return NextResponse.json(
         { error: 'Message must be at least 10 characters long' },
         { status: 400 }
       )
     }
 
-    if (message.length > 5000) {
-      return NextResponse.json(
-        { error: 'Message must be less than 5000 characters' },
-        { status: 400 }
-      )
-    }
-
-    // Create email content
-    const emailSubject = `Contact Form: ${reason} - ${name}`
+    // Create email content using sanitized data
+    const emailSubject = `Contact Form: ${sanitizedData.reason} - ${sanitizedData.name}`
     const emailHtml = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #333; border-bottom: 2px solid #0066cc; padding-bottom: 10px;">
@@ -73,15 +85,15 @@ async function handleContactForm(request: NextRequest) {
         
         <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <h3 style="margin-top: 0; color: #0066cc;">Contact Details</h3>
-          <p><strong>Name:</strong> ${name}</p>
-          <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
-          <p><strong>Reason:</strong> ${reason}</p>
+          <p><strong>Name:</strong> ${sanitizedData.name}</p>
+          <p><strong>Email:</strong> <a href="mailto:${sanitizedData.email}">${sanitizedData.email}</a></p>
+          <p><strong>Reason:</strong> ${sanitizedData.reason}</p>
           <p><strong>Submitted:</strong> ${new Date().toLocaleString()}</p>
         </div>
 
         <div style="background-color: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
           <h3 style="margin-top: 0; color: #333;">Message</h3>
-          <div style="white-space: pre-wrap; line-height: 1.6;">${message}</div>
+          <div style="white-space: pre-wrap; line-height: 1.6;">${sanitizedData.message}</div>
         </div>
 
         <div style="margin-top: 20px; padding: 15px; background-color: #e8f4fd; border-radius: 8px;">
