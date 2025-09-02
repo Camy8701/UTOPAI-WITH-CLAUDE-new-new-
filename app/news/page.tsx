@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Search, X } from "lucide-react"
 import Image from "next/image"
 import { getAllNewsArticles, type NewsArticle } from "@/lib/news-data"
+import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 
 const categories = ["All", "Industry News", "Research", "Policy", "Hardware", "Healthcare", "Ethics", "Business"]
 
@@ -17,7 +18,27 @@ export default function NewsPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null)
 
-  const allArticles = getAllNewsArticles()
+  // Fetch news articles from Firebase
+  const { posts: firebaseNews, loading } = useFirebasePosts({ 
+    published: true,
+    contentType: 'news' // Only get news articles
+  })
+
+  // Convert Firebase posts to NewsArticle format and combine with static data
+  const firebaseArticles: NewsArticle[] = firebaseNews.map(post => ({
+    id: parseInt(post.id || '0'),
+    title: post.title,
+    excerpt: post.excerpt || '',
+    content: post.content,
+    category: post.category || 'Industry News',
+    date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
+    author: post.author || 'AI Blog Team',
+    image: post.thumbnail_url || '/images/ai-news-default.webp',
+    readTime: `${post.read_time || 5} min read`
+  }))
+
+  const staticArticles = getAllNewsArticles()
+  const allArticles = [...firebaseArticles, ...staticArticles]
 
   const filteredArticles = allArticles.filter((article) => {
     const matchesCategory = selectedCategory === "All" || article.category === selectedCategory

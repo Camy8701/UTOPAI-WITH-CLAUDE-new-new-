@@ -67,9 +67,10 @@ const aiStoriesFallback = [
 const categories = ["All", "Sci-Fi", "Romance", "Drama", "Mystery", "Music", "Philosophy"]
 
 export default function AIStoriesPage() {
-  // Fetch all published posts from Firebase (including hero posts)
+  // Fetch AI stories and featured AI fictions from Firebase
   const { posts: firebaseStories, loading } = useFirebasePosts({ 
-    published: true 
+    published: true,
+    contentType: ['story', 'featured_ai_fictions'] // Only get AI stories and featured AI fictions
   })
   
   // Use Firebase stories if available, otherwise fallback to static

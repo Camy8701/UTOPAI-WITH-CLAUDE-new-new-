@@ -3,6 +3,8 @@
 import Image from "next/image"
 import ReplitModal from "@/components/replit-modal"
 import { useState } from "react"
+import { useFirebasePosts } from "@/hooks/use-firebase-posts"
+import Link from "next/link"
 
 const tools = [
   {
@@ -72,12 +74,31 @@ const tools = [
 
 export default function BestOfAI() {
   const [replitModalOpen, setReplitModalOpen] = useState(false)
+  
+  // Fetch AI tools from Firebase
+  const { posts: firebaseTools, loading } = useFirebasePosts({ 
+    published: true,
+    contentType: 'tool' // Only get AI tool reviews
+  })
+  
+  // Convert Firebase posts to tool format and combine with static data
+  const firebaseToolsConverted = firebaseTools.map(post => ({
+    title: post.title,
+    description: post.excerpt || '',
+    category: post.category || 'AI Tool',
+    image: post.thumbnail_url || '/placeholder.svg?height=450&width=600',
+    features: post.content_type === 'tool' ? ['AI Powered', 'Easy to Use', 'Versatile'] : ['Zero Setup', 'Real-time Collaboration', 'Instant Deployment'],
+    featured: post.featured || false,
+  }))
+  
+  // Combine Firebase tools with static tools
+  const allTools = [...firebaseToolsConverted, ...tools]
 
   return (
     <main className="flex flex-col items-center justify-start p-24">
       <h1 className="text-4xl font-bold mb-8">Best AI Tools Collection </h1>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {tools.map((tool, i) => (
+        {allTools.map((tool, i) => (
           <div key={i} className="bg-white rounded-lg shadow-md overflow-hidden">
             <Image
               src={tool.image || "/placeholder.svg"}

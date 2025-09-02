@@ -5,6 +5,7 @@ import type { BlogPost } from '@/lib/firebase-admin'
 interface UseFirebasePostsOptions {
   featured?: boolean
   category?: string
+  contentType?: string | string[] // Add content_type filtering
   published?: boolean
   limit?: number
 }
@@ -42,6 +43,12 @@ export function useFirebasePosts(options: UseFirebasePostsOptions = {}): UseFire
       // Filter by featured status
       if (options.featured !== undefined) {
         allPosts = allPosts.filter(post => post.featured === options.featured)
+      }
+
+      // Filter by content_type
+      if (options.contentType) {
+        const contentTypes = Array.isArray(options.contentType) ? options.contentType : [options.contentType]
+        allPosts = allPosts.filter(post => contentTypes.includes(post.content_type))
       }
 
       console.log('Firebase posts fetched:', allPosts.length, 'posts')
@@ -87,7 +94,7 @@ export function useFirebasePosts(options: UseFirebasePostsOptions = {}): UseFire
 
   useEffect(() => {
     fetchPosts()
-  }, [options.featured, options.category, options.published, options.limit])
+  }, [options.featured, options.category, options.contentType, options.published, options.limit])
 
   return {
     posts,

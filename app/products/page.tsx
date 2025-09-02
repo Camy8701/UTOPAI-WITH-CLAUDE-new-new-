@@ -8,6 +8,7 @@ import { ArrowLeft, Star, Eye, Heart, Search, Grid, List } from "lucide-react"
 import AnimateInView from "@/components/animate-in-view"
 import StaggeredGrid from "@/components/staggered-grid"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 
 // Product interface
 interface Product {
@@ -133,9 +134,35 @@ export default function ProductsPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const [searchQuery, setSearchQuery] = useState("")
   const [sortBy, setSortBy] = useState("featured")
+  
+  // Fetch digital products from Firebase
+  const { posts: firebaseProducts, loading } = useFirebasePosts({ 
+    published: true,
+    contentType: 'digital_product' // Only get digital products
+  })
+  
+  // Convert Firebase posts to Product format and combine with static data
+  const firebaseProductsConverted: Product[] = firebaseProducts.map(post => ({
+    id: post.id || '',
+    title: post.title,
+    description: post.excerpt || '',
+    price: 29.99, // Default price, could be added to Firebase schema
+    originalPrice: "$49.99",
+    category: post.category || 'Digital',
+    rating: 4.8,
+    reviews: 156,
+    image: post.thumbnail_url || '/images/products/default-product.png',
+    imageAlt: post.title,
+    type: 'digital',
+    bestseller: false,
+    featured: post.featured || false,
+  }))
+  
+  // Combine Firebase products with static products
+  const combinedProducts = [...firebaseProductsConverted, ...allProducts]
 
   // Filter and sort products
-  const filteredProducts = allProducts
+  const filteredProducts = combinedProducts
     .filter((product) => {
       const matchesCategory = selectedCategory === "All" || product.category === selectedCategory
       const matchesSearch =
@@ -275,7 +302,7 @@ export default function ProductsPage() {
         {/* Results Count */}
         <div className="mb-6">
           <p className="text-gray-600 dark:text-gray-400">
-            Showing {filteredProducts.length} of {allProducts.length} products
+            Showing {filteredProducts.length} of {combinedProducts.length} products
           </p>
         </div>
 
