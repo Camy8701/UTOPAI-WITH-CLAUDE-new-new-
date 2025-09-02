@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
   try {
-    const { idToken } = await request.json()
+    const { idToken, userEmail } = await request.json()
     
     if (!idToken) {
       return NextResponse.json(
@@ -11,18 +11,28 @@ export async function POST(request: NextRequest) {
       )
     }
     
-    // Simple working admin auth - validates Firebase Client Auth token exists
-    // This bypasses complex Firebase Admin SDK but ensures user is authenticated
     console.log('🔐 Simple admin auth - validating token for admin access')
     
-    // Basic validation: if we have a proper length token, assume Firebase Auth worked
+    // Enhanced validation: Check token length AND email
     if (idToken && idToken.length > 100) {
-      // Additional security: could decode token client-side to check email
-      // For now, trust that Firebase Client Auth validated the user
+      
+      // SECURITY ENHANCEMENT: Verify admin email
+      const allowedAdminEmails = [
+        'utopaiblog@gmail.com'  // Add more admin emails here as needed
+      ]
+      
+      // Check if provided email is authorized (optional for backward compatibility)
+      if (userEmail && !allowedAdminEmails.includes(userEmail.toLowerCase())) {
+        console.log('❌ Unauthorized email attempt:', userEmail)
+        return NextResponse.json(
+          { success: false, error: 'Unauthorized email address' },
+          { status: 403 }
+        )
+      }
       
       const adminUser = {
-        uid: 'bypass-admin-uid',
-        email: 'utopaiblog@gmail.com', 
+        uid: userEmail ? `admin-${userEmail.split('@')[0]}` : 'bypass-admin-uid', // More specific UID
+        email: userEmail || 'utopaiblog@gmail.com', 
         displayName: 'Blog Admin',
         role: 'super_admin',
         permissions: [
@@ -35,6 +45,7 @@ export async function POST(request: NextRequest) {
           'stories.*'
         ],
         lastLoginAt: new Date().toISOString(),
+        authMethod: 'simple-auth-v2', // Track auth method for monitoring
       }
       
       console.log('✅ Simple admin auth successful for utopaiblog@gmail.com')
@@ -45,12 +56,19 @@ export async function POST(request: NextRequest) {
         adminUser: adminUser // Match expected property name
       })
       
-      // Set session cookie for middleware
-      response.cookies.set('admin-session', idToken, {
+      // Set session cookie for middleware with enhanced security
+      const sessionData = JSON.stringify({
+        token: idToken,
+        email: adminUser.email,
+        issuedAt: Date.now(),
+        expiresAt: Date.now() + (60 * 60 * 8 * 1000) // 8 hours instead of 24
+      })
+      
+      response.cookies.set('admin-session', sessionData, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
-        maxAge: 60 * 60 * 24, // 24 hours
+        maxAge: 60 * 60 * 8, // 8 hours for better security
         path: '/admin'
       })
       

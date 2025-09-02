@@ -43,7 +43,10 @@ export default function AdminLoginPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ idToken }),
+        body: JSON.stringify({ 
+          idToken,
+          userEmail: userCredential.user.email // Add email for enhanced validation
+        }),
       })
 
       if (!response.ok) {

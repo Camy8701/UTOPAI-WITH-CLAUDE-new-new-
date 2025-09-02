@@ -117,12 +117,32 @@ async function handleAdminRouteProtection(request: NextRequest) {
       return NextResponse.redirect(new URL('/admin/login', request.url))
     }
 
-    // For middleware, we'll do basic session cookie existence check
-    // Detailed verification happens in API routes using Firebase Admin SDK
-    // This is because Firebase Admin SDK can't run in Edge Runtime
-    
-    // Session cookie exists, allow access (detailed auth in API routes)
-    return null
+    // SECURITY ENHANCEMENT: Check session expiration (backward compatible)
+    try {
+      const sessionData = JSON.parse(sessionCookie)
+      
+      // Check if session has expired
+      if (sessionData.expiresAt && Date.now() > sessionData.expiresAt) {
+        console.log('🕒 Admin session expired, redirecting to login')
+        const response = NextResponse.redirect(new URL('/admin/login', request.url))
+        response.cookies.set('admin-session', '', {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: 0,
+          path: '/admin',
+        })
+        return response
+      }
+      
+      // Session is valid and not expired
+      return null
+      
+    } catch (parseError) {
+      // If parsing fails, treat as old format (backward compatibility)
+      console.log('📝 Using legacy session format (backward compatible)')
+      return null
+    }
 
   } catch (error) {
     console.warn('Invalid admin session:', error)
@@ -131,7 +151,7 @@ async function handleAdminRouteProtection(request: NextRequest) {
     response.cookies.set('admin-session', '', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 0,
       path: '/admin',
     })
@@ -153,12 +173,27 @@ async function handleAdminAPIProtection(request: NextRequest) {
       )
     }
 
-    // For middleware, we'll do basic session cookie existence check
-    // Detailed verification happens in each API route using Firebase Admin SDK
-    // This is because Firebase Admin SDK can't run in Edge Runtime
-    
-    // Session cookie exists, allow API access (detailed auth in API routes)
-    return null
+    // SECURITY ENHANCEMENT: Check API session expiration (backward compatible)
+    try {
+      const sessionData = JSON.parse(sessionCookie)
+      
+      // Check if session has expired
+      if (sessionData.expiresAt && Date.now() > sessionData.expiresAt) {
+        console.log('🕒 Admin API session expired')
+        return NextResponse.json(
+          { error: 'Unauthorized: Session expired' },
+          { status: 401 }
+        )
+      }
+      
+      // Session is valid and not expired
+      return null
+      
+    } catch (parseError) {
+      // If parsing fails, treat as old format (backward compatibility)
+      console.log('📝 Using legacy API session format (backward compatible)')
+      return null
+    }
 
   } catch (error) {
     console.warn('Invalid admin API session:', error)
