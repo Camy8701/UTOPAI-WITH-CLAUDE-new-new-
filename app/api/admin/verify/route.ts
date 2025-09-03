@@ -36,10 +36,21 @@ export async function POST(request: NextRequest) {
 
       console.log('✅ Admin verification successful for utopaiblog@gmail.com')
       
-      return NextResponse.json({
+      // Create response with admin session cookie
+      const response = NextResponse.json({
         success: true,
         admin: adminUser
       })
+      
+      // Set admin session cookie for subsequent API calls
+      response.cookies.set('admin-session', idToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 7 // 7 days
+      })
+      
+      return response
       
     } else {
       console.log('❌ Invalid or missing Firebase token')
