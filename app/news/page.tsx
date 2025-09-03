@@ -22,7 +22,7 @@ export default function NewsPage() {
   // Fetch news articles from Firebase
   const { posts: firebaseNews, loading } = useFirebasePosts({ 
     published: true,
-    contentType: 'news' // Only get news articles
+    contentType: ['news', 'article'] // Get both news articles and general articles
   })
 
   // Convert Firebase posts to NewsArticle format and combine with static data

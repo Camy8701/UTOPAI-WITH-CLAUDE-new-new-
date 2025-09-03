@@ -138,7 +138,7 @@ export default function ProductsPage() {
   // Fetch digital products from Firebase
   const { posts: firebaseProducts, loading } = useFirebasePosts({ 
     published: true,
-    contentType: 'digital_product' // Only get digital products
+    contentType: 'digital_products' // Only get digital products
   })
   
   // Convert Firebase posts to Product format and combine with static data

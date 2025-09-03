@@ -1113,6 +1113,37 @@ export default function PostsPage() {
                   </div>
                 )}
 
+                {/* Hero Section - Available for hero content type */}
+                {postToManageSection.content_type === 'hero' && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-900/20">
+                    <div>
+                      <div className="font-medium">Hero Section</div>
+                      <div className="text-sm text-gray-500">Main homepage hero content</div>
+                    </div>
+                    {postToManageSection.hidden_from_sections?.includes('hero') ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleShowInSection(postToManageSection.id!, 'hero')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Show
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHideFromSection(postToManageSection.id!, 'hero')}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <EyeOff className="h-4 w-4 mr-1" />
+                        Hide
+                      </Button>
+                    )}
+                  </div>
+                )}
+
                 {/* Main Homepage - ALL content types can be hidden from main homepage */}
                 <div className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-900/20">
                   <div>
