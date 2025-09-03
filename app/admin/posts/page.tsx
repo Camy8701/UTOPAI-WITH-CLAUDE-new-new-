@@ -92,7 +92,8 @@ export default function PostsPage() {
     { key: "tools", label: "Best AI Tools", description: "AI tool reviews and recommendations", icon: "⚡", path: "/best-of-ai" },
     { key: "products", label: "Digital Products", description: "Digital products and services", icon: "💎", path: "/products" },
     { key: "hero", label: "Hero Section", description: "Main homepage hero content", icon: "🎯", path: "/" },
-    { key: "homepage", label: "Main Homepage", description: "Featured content on homepage", icon: "🏠", path: "/" },
+    { key: "featured_collection", label: "Featured Collection", description: "Homepage featured collection section", icon: "⭐", path: "/" },
+    { key: "homepage", label: "Main Homepage", description: "General homepage content", icon: "🏠", path: "/" },
     { key: "collections", label: "Collections/Browse", description: "General content browsing", icon: "📚", path: "/collections" },
   ]
 
@@ -104,6 +105,7 @@ export default function PostsPage() {
       tools: false,
       products: false,
       hero: false,
+      featured_collection: true, // Show in featured collection by default
       homepage: true,  // Show on homepage by default
       collections: true // Show in collections by default
     }

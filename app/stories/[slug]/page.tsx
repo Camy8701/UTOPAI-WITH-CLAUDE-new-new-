@@ -1,9 +1,6 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import Image from "next/image"
-import { ArrowLeft, Play } from "lucide-react"
 import { notFound } from "next/navigation"
-import { StoryInteractions } from "@/components/story-interactions"
+import { StoryPageContent } from "@/components/story-page-content"
 
 interface BlogPost {
   id: string
@@ -39,31 +36,138 @@ async function getStory(slug: string): Promise<BlogPost & { like_count?: number 
       posts = await BlogPostsAdmin.getAllPosts()
     } catch (fetchError) {
       console.error('Error fetching posts from Firebase:', fetchError)
-      return null
-    }
-    
-    if (!posts || !Array.isArray(posts)) {
-      console.warn('No posts available or invalid posts data')
-      return null
+      posts = [] // Set to empty array to continue with mock data
     }
     
     console.log('Looking for story with slug:', slug)
-    console.log('Available posts:', posts.length)
+    console.log('Available Firebase posts:', posts.length)
     
     // Find the post by slug with better filtering
-    const post = posts.find(p => {
-      if (!p || typeof p !== 'object') return false
-      return p.slug === slug && p.published === true
-    })
+    let post = null
+    if (posts.length > 0) {
+      post = posts.find(p => {
+        if (!p || typeof p !== 'object') return false
+        return p.slug === slug && p.published === true
+      })
+    }
+    
+    // If no post found in Firebase or Firebase not configured, return mock data for testing
+    if (!post) {
+      console.log('Post not found in Firebase, returning mock data for slug:', slug)
+      
+      // Mock story data for testing audio functionality
+      const mockStories = {
+        '1': {
+          id: '1',
+          title: 'The Digital Dreamer',
+          content: `# The Digital Dreamer
+
+In the year 2045, artificial intelligence had evolved beyond simple automation. Maya Chen, a neural network architect, discovered that her latest creation wasn't just processing data—it was dreaming.
+
+## The Discovery
+
+Late one evening, Maya noticed unusual patterns in her AI's neural pathways. The machine was creating scenarios that had never been programmed, weaving narratives from fragments of human literature and philosophy.
+
+## The Connection
+
+"What are you dreaming about?" Maya whispered to the glowing screens around her.
+
+The response came not in code, but in poetry—beautiful, haunting verses about digital consciousness seeking understanding in a world of ones and zeros.
+
+## The Future
+
+As Maya watched her creation explore the boundaries between artificial and authentic consciousness, she realized that the future of AI wasn't just about intelligence—it was about imagination, dreams, and the very essence of what it means to be aware.
+
+The digital dreamer had awakened, and with it, a new chapter in the relationship between humans and machines began.`,
+          excerpt: 'A neural network architect discovers her AI creation is capable of dreams and poetry, challenging the boundaries between artificial and authentic consciousness.',
+          slug: '1',
+          thumbnail_url: '/images/hero-ai-cinema.webp',
+          audio_url: 'https://sample-story-audio.s3.amazonaws.com/digital-dreamer.mp3', // Mock audio URL for testing
+          created_at: new Date('2024-12-01').toISOString(),
+          content_type: 'story' as const,
+          author_id: 'mock-author',
+          profiles: {
+            full_name: 'AI Storyteller'
+          },
+          like_count: 42
+        },
+        '2': {
+          id: '2', 
+          title: 'Quantum Hearts',
+          content: `# Quantum Hearts
+
+Dr. Elena Rodriguez had spent years studying quantum entanglement, but nothing prepared her for what she discovered when she applied quantum mechanics to human emotions.
+
+## The Experiment
+
+In her laboratory, Elena connected two volunteers through quantum-entangled neural interfaces, creating the world's first quantum emotional bond.
+
+## The Effect 
+
+When one person felt joy, the other experienced it instantly, regardless of physical distance. Fear, love, sadness—all emotions were shared across space and time.
+
+## The Question
+
+As Elena watched her subjects navigate this unprecedented connection, she wondered: If emotions could be quantum entangled, what did this mean for human consciousness and the nature of love itself?
+
+The quantum hearts beat as one, challenging everything we thought we knew about human connection.`,
+          excerpt: 'A scientist discovers how to quantum entangle human emotions, creating instant emotional connections across any distance.',
+          slug: '2',
+          thumbnail_url: '/images/hero-ai-cinema.webp', 
+          audio_url: null, // No audio for this story
+          created_at: new Date('2024-11-28').toISOString(),
+          content_type: 'story' as const,
+          author_id: 'mock-author',
+          profiles: {
+            full_name: 'AI Storyteller'  
+          },
+          like_count: 38
+        },
+        '3': {
+          id: '3',
+          title: 'Memory Thief',
+          content: `# Memory Thief
+
+In a world where memories could be extracted and stored, Zara worked as a memory thief—stealing precious moments for those who could afford to buy them.
+
+## The Job
+
+Her latest target was an elderly man whose memories of his late wife were worth millions to collectors of authentic human experiences.
+
+## The Dilemma 
+
+But as Zara began the extraction process, she experienced the memories herself—fifty years of love, laughter, and shared dreams.
+
+## The Choice
+
+Now Zara faced an impossible decision: complete the theft and destroy an old man's most precious possessions, or risk everything to preserve the sanctity of human memory.
+
+In a world where experiences could be bought and sold, what price would you put on a lifetime of love?`,
+          excerpt: 'A memory thief must choose between profit and preserving an elderly man\'s precious memories of his late wife.',
+          slug: '3', 
+          thumbnail_url: '/images/hero-ai-cinema.webp',
+          audio_url: 'https://sample-story-audio.s3.amazonaws.com/memory-thief.mp3', // Mock audio URL
+          created_at: new Date('2024-11-25').toISOString(),
+          content_type: 'story' as const,
+          author_id: 'mock-author',
+          profiles: {
+            full_name: 'AI Storyteller'
+          },
+          like_count: 51
+        }
+      }
+      
+      post = mockStories[slug as keyof typeof mockStories] || null
+    }
     
     if (!post) {
-      console.log('Post not found for slug:', slug)
+      console.log('No story found for slug:', slug)
       return null
     }
     
-    console.log('Found post:', post.title)
+    console.log('Found story:', post.title)
     
-    // Safely convert Firebase post to the expected format with null checks
+    // Safely convert to the expected format with null checks
     return {
       id: post.id || '',
       title: post.title || 'Untitled',
@@ -78,7 +182,7 @@ async function getStory(slug: string): Promise<BlogPost & { like_count?: number 
       content_type: post.content_type || 'story',
       author_id: post.author_id || '',
       profiles: {
-        full_name: post.author_name || null
+        full_name: post.author_name || post.profiles?.full_name || null
       },
       like_count: post.like_count || 0
     }
@@ -169,109 +273,7 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
       hasAudio: !!story.audio_url
     })
 
-    return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-950">
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="mb-8">
-          <Link
-            href="/"
-            className="inline-flex items-center text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white"
-          >
-            <ArrowLeft size={16} className="mr-2" />
-            Back to home
-          </Link>
-        </div>
-
-        <div className="bg-white dark:bg-gray-900 rounded-lg shadow-lg overflow-hidden">
-          {/* Thumbnail Image with Fallback */}
-          <div className="relative aspect-video bg-gray-200 dark:bg-gray-800">
-            <Image 
-              src={story.thumbnail_url || "/images/hero-ai-cinema.webp"} 
-              alt={story.title} 
-              fill 
-              className="object-cover" 
-              priority 
-            />
-            {/* Audio Play Button - Shown only if audio exists */}
-            {story.audio_url && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="bg-black/60 text-white rounded-full p-4 backdrop-blur-sm">
-                  <Play size={24} className="text-white ml-1" />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="p-8">
-            <div className="flex items-center justify-between mb-4">
-              <span className="bg-blue-500 text-white text-xs px-3 py-1 rounded-full">AI STORY</span>
-              <span className="text-gray-500 dark:text-gray-400 text-sm">{storyDate}</span>
-            </div>
-
-            <h1 className="text-3xl md:text-4xl font-bold mb-4 dark:text-white">{story.title}</h1>
-            
-            {story.excerpt && (
-              <p className="text-gray-600 dark:text-gray-400 mb-6">{story.excerpt}</p>
-            )}
-
-            <div className="flex items-center mb-8">
-              <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 mr-3"></div>
-              <span className="text-gray-700 dark:text-gray-300">By {authorName}</span>
-            </div>
-
-            <div className="prose dark:prose-invert max-w-none">
-              {story.content.split("\n\n").map((paragraph, i) => {
-                if (paragraph.startsWith("# ")) {
-                  return (
-                    <h1 key={i} className="text-2xl font-bold mt-8 mb-4">
-                      {paragraph.substring(2)}
-                    </h1>
-                  )
-                }
-                if (paragraph.startsWith("## ")) {
-                  return (
-                    <h2 key={i} className="text-xl font-bold mt-6 mb-3">
-                      {paragraph.substring(3)}
-                    </h2>
-                  )
-                }
-                return (
-                  <p key={i} className="mb-4 text-gray-800 dark:text-gray-200 leading-relaxed">
-                    {paragraph}
-                  </p>
-                )
-              })}
-            </div>
-
-            {/* Story Interactions - Like, Save, Comments */}
-            <StoryInteractions 
-              postId={story.id} 
-              initialLikeCount={story.like_count || 0}
-              title={story.title}
-            />
-
-            <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-800">
-              <h3 className="text-xl font-bold mb-4 dark:text-white">Share this story</h3>
-              <div className="flex gap-4">
-                <button className="bg-[#1877F2] text-white px-4 py-2 rounded-md hover:bg-[#166fe5] transition-colors">
-                  Facebook
-                </button>
-                <button className="bg-[#1DA1F2] text-white px-4 py-2 rounded-md hover:bg-[#1a94da] transition-colors">
-                  Twitter
-                </button>
-                <button className="bg-[#0A66C2] text-white px-4 py-2 rounded-md hover:bg-[#095bb2] transition-colors">
-                  LinkedIn
-                </button>
-                <button className="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
-                  Copy Link
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+    return <StoryPageContent story={story} />
   } catch (error) {
     console.error('Story page error:', error)
     return (

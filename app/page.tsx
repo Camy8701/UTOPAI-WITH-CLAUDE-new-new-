@@ -558,7 +558,16 @@ THE END`
                   if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
                     // Filter and sort Firebase posts - get latest 6 published stories 
                     const latestStories = featuredStories
-                      .filter(post => post && post.published === true && post.content_type !== 'hero') // Exclude hero posts from collection
+                      .filter(post => {
+                        if (!post || !post.published || post.content_type === 'hero') return false;
+                        
+                        // Check if post is hidden from Featured Collection section
+                        if (post.hidden_from_sections && Array.isArray(post.hidden_from_sections)) {
+                          return !post.hidden_from_sections.includes('featured_collection');
+                        }
+                        
+                        return true;
+                      }) // Exclude hero posts and hidden posts from collection
                       .sort((a, b) => {
                         // Sort by published_at or created_at, most recent first
                         const dateA = a.published_at?.seconds || a.created_at?.seconds || 0;
