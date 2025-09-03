@@ -40,11 +40,26 @@ export default function Dashboard() {
 
   const loadUserStats = async () => {
     try {
+      // Send user information in headers
+      const headers: any = {
+        'Content-Type': 'application/json',
+      }
+      
+      if (user) {
+        headers['x-user-id'] = user.uid
+        headers['x-user-email'] = user.email
+        // Add auth token if available
+        try {
+          const token = await user.getIdToken()
+          headers['authorization'] = `Bearer ${token}`
+        } catch (tokenError) {
+          console.warn('Could not get auth token:', tokenError)
+        }
+      }
+      
       const response = await fetch('/api/user-stats', {
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
       })
 
       if (response.ok) {

@@ -8,17 +8,26 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 
-// Helper to verify Firebase user token
+// Helper to verify Firebase user token from cookies or headers
 async function verifyUserToken(request: NextRequest) {
+  // Try to get user info from cookies first (session-based)
+  const userIdFromCookie = request.cookies.get('user-id')?.value
+  const userEmailFromCookie = request.cookies.get('user-email')?.value
+  
+  if (userIdFromCookie && userEmailFromCookie) {
+    return { userId: userIdFromCookie, userEmail: userEmailFromCookie }
+  }
+  
+  // Fallback to headers (for API calls with auth headers)
   const authHeader = request.headers.get('authorization')
   const userId = request.headers.get('x-user-id')
   const userEmail = request.headers.get('x-user-email')
   
-  if (!authHeader || !userId) {
-    throw new Error('Authentication required')
+  if (authHeader && userId) {
+    return { userId, userEmail }
   }
   
-  return { userId, userEmail }
+  throw new Error('Authentication required')
 }
 
 // GET /api/user-stats - Get user statistics
@@ -54,12 +63,10 @@ export async function GET(request: NextRequest) {
     const likesCount = likesSnapshot.size
     
     return NextResponse.json({
-      stats: {
-        saved_posts: savedPostsCount,
-        comments: commentsCount,
-        likes: likesCount,
-        total_activity: savedPostsCount + commentsCount + likesCount
-      },
+      comments_posted: commentsCount,
+      saved_posts: savedPostsCount,
+      likes: likesCount,
+      total_activity: savedPostsCount + commentsCount + likesCount,
       user_id: userId
     })
     

@@ -15,9 +15,16 @@ import {
   Edit,
   Check,
   X,
-  Camera
+  Camera,
+  Lock,
+  Upload,
+  Eye,
+  EyeOff
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth'
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
+import { storage } from '@/lib/firebase'
 
 interface UserSettings {
   full_name: string
@@ -44,6 +51,25 @@ export default function SettingsPage() {
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
+  
+  // Password change state
+  const [showPasswordChange, setShowPasswordChange] = useState(false)
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  })
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false
+  })
+  const [passwordError, setPasswordError] = useState('')
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
+  
+  // Profile picture upload state
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
 
   useEffect(() => {
     if (user && profile) {
@@ -93,19 +119,167 @@ export default function SettingsPage() {
     setSaveMessage('')
 
     try {
-      // Here we would call API to update user settings
-      // For now, just simulate save
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      // Update user profile via API
+      const headers: any = {
+        'Content-Type': 'application/json',
+      }
       
-      setSaveMessage('Settings saved successfully!')
-      setIsEditing(false)
+      if (user) {
+        headers['x-user-id'] = user.uid
+        headers['x-user-email'] = user.email
+        try {
+          const token = await user.getIdToken()
+          headers['authorization'] = `Bearer ${token}`
+        } catch (tokenError) {
+          console.warn('Could not get auth token:', tokenError)
+        }
+      }
       
-      // Clear message after 3 seconds
-      setTimeout(() => setSaveMessage(''), 3000)
+      const response = await fetch('/api/user/profile', {
+        method: 'PUT',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({
+          full_name: settings.full_name,
+          bio: settings.bio,
+          notifications_enabled: settings.notifications_enabled,
+          email_notifications: settings.email_notifications,
+          theme_preference: settings.theme_preference
+        })
+      })
+
+      if (response.ok) {
+        setSaveMessage('Settings saved successfully!')
+        setIsEditing(false)
+        
+        // Clear message after 3 seconds
+        setTimeout(() => setSaveMessage(''), 3000)
+      } else {
+        const errorData = await response.json()
+        setSaveMessage(errorData.error || 'Failed to save settings')
+      }
     } catch (error) {
+      console.error('Error saving settings:', error)
       setSaveMessage('Failed to save settings')
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handlePasswordChange = async () => {
+    setPasswordError('')
+    setIsChangingPassword(true)
+
+    try {
+      // Validate password fields
+      if (!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword) {
+        throw new Error('Please fill in all password fields')
+      }
+
+      if (passwordData.newPassword !== passwordData.confirmPassword) {
+        throw new Error('New passwords do not match')
+      }
+
+      if (passwordData.newPassword.length < 6) {
+        throw new Error('New password must be at least 6 characters long')
+      }
+
+      if (!user || !user.email) {
+        throw new Error('User not authenticated')
+      }
+
+      // Re-authenticate user with current password
+      const credential = EmailAuthProvider.credential(user.email, passwordData.currentPassword)
+      await reauthenticateWithCredential(user, credential)
+
+      // Update password
+      await updatePassword(user, passwordData.newPassword)
+
+      // Reset form and show success
+      setPasswordData({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      })
+      setShowPasswordChange(false)
+      setSaveMessage('Password changed successfully!')
+      
+      // Clear message after 3 seconds
+      setTimeout(() => setSaveMessage(''), 3000)
+
+    } catch (error: any) {
+      console.error('Password change error:', error)
+      setPasswordError(error.message || 'Failed to change password')
+    } finally {
+      setIsChangingPassword(false)
+    }
+  }
+
+  const handleAvatarUpload = async (file: File) => {
+    if (!user) return
+
+    setIsUploadingAvatar(true)
+    
+    try {
+      // Create preview
+      const previewUrl = URL.createObjectURL(file)
+      setAvatarPreview(previewUrl)
+
+      // Upload to Firebase Storage
+      const storageRef = ref(storage, `avatars/${user.uid}/${Date.now()}_${file.name}`)
+      const snapshot = await uploadBytes(storageRef, file)
+      const downloadUrl = await getDownloadURL(snapshot.ref)
+
+      // Update settings state
+      setSettings(prev => ({ ...prev, avatar_url: downloadUrl }))
+
+      // Update user profile via API
+      const headers: any = {
+        'Content-Type': 'application/json',
+      }
+      
+      if (user) {
+        headers['x-user-id'] = user.uid
+        headers['x-user-email'] = user.email
+        try {
+          const token = await user.getIdToken()
+          headers['authorization'] = `Bearer ${token}`
+        } catch (tokenError) {
+          console.warn('Could not get auth token:', tokenError)
+        }
+      }
+      
+      const response = await fetch('/api/user/profile', {
+        method: 'PUT',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({
+          avatar_url: downloadUrl
+        })
+      })
+
+      if (response.ok) {
+        setSaveMessage('Profile picture updated successfully!')
+        setTimeout(() => setSaveMessage(''), 3000)
+      } else {
+        throw new Error('Failed to update profile picture in database')
+      }
+
+      // Clean up preview URL
+      URL.revokeObjectURL(previewUrl)
+      setAvatarPreview(null)
+
+    } catch (error: any) {
+      console.error('Avatar upload error:', error)
+      setSaveMessage('Failed to upload profile picture')
+      
+      // Clean up preview URL on error
+      if (avatarPreview) {
+        URL.revokeObjectURL(avatarPreview)
+        setAvatarPreview(null)
+      }
+    } finally {
+      setIsUploadingAvatar(false)
     }
   }
 
@@ -207,20 +381,38 @@ export default function SettingsPage() {
               <div className="flex items-center space-x-6">
                 <div className="relative">
                   <div className="w-20 h-20 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center overflow-hidden">
-                    {settings.avatar_url ? (
-                      <img 
-                        src={settings.avatar_url} 
-                        alt="Profile" 
-                        className="w-full h-full object-cover"
-                      />
+                    {isUploadingAvatar ? (
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
                     ) : (
-                      <User className="h-8 w-8 text-gray-400" />
+                      <>
+                        {(avatarPreview || settings.avatar_url) ? (
+                          <img 
+                            src={avatarPreview || settings.avatar_url} 
+                            alt="Profile" 
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <User className="h-8 w-8 text-gray-400" />
+                        )}
+                      </>
                     )}
                   </div>
-                  {isEditing && (
-                    <button className="absolute -bottom-1 -right-1 bg-blue-600 rounded-full p-2 hover:bg-blue-700 transition-colors">
-                      <Camera className="h-4 w-4 text-white" />
-                    </button>
+                  {(isEditing || true) && (
+                    <>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) handleAvatarUpload(file)
+                        }}
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                        disabled={isUploadingAvatar}
+                      />
+                      <div className="absolute -bottom-1 -right-1 bg-blue-600 rounded-full p-2 hover:bg-blue-700 transition-colors pointer-events-none">
+                        <Camera className="h-4 w-4 text-white" />
+                      </div>
+                    </>
                   )}
                 </div>
                 <div>
@@ -228,8 +420,11 @@ export default function SettingsPage() {
                     Profile Photo
                   </h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Upload a new avatar or change your existing one
+                    Click to upload a new avatar (JPG, PNG, max 5MB)
                   </p>
+                  {isUploadingAvatar && (
+                    <p className="text-xs text-blue-600 mt-1">Uploading...</p>
+                  )}
                 </div>
               </div>
 
@@ -386,18 +581,150 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div>
-                  <h3 className="text-sm font-medium text-gray-900 dark:text-white">
-                    Password
-                  </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Last changed: Never (OAuth login)
-                  </p>
+              {/* Password Section */}
+              <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                      Password
+                    </h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Change your account password
+                    </p>
+                  </div>
+                  <Button 
+                    variant="outline"
+                    onClick={() => setShowPasswordChange(!showPasswordChange)}
+                    className="flex items-center gap-2"
+                  >
+                    <Lock className="h-4 w-4" />
+                    {showPasswordChange ? 'Cancel' : 'Change Password'}
+                  </Button>
                 </div>
-                <Button variant="outline" disabled>
-                  Change Password
-                </Button>
+
+                {/* Password Change Form */}
+                {showPasswordChange && (
+                  <div className="mt-4 space-y-4 border-t pt-4">
+                    {passwordError && (
+                      <div className="p-3 bg-red-100 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-md">
+                        <p className="text-sm text-red-600 dark:text-red-400">{passwordError}</p>
+                      </div>
+                    )}
+                    
+                    <div className="grid grid-cols-1 gap-4">
+                      {/* Current Password */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Current Password
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPasswords.current ? "text" : "password"}
+                            value={passwordData.currentPassword}
+                            onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
+                            className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                            placeholder="Enter your current password"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPasswords(prev => ({ ...prev, current: !prev.current }))}
+                            className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                          >
+                            {showPasswords.current ? (
+                              <EyeOff className="h-4 w-4 text-gray-400" />
+                            ) : (
+                              <Eye className="h-4 w-4 text-gray-400" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* New Password */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          New Password
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPasswords.new ? "text" : "password"}
+                            value={passwordData.newPassword}
+                            onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
+                            className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                            placeholder="Enter your new password (min 6 chars)"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPasswords(prev => ({ ...prev, new: !prev.new }))}
+                            className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                          >
+                            {showPasswords.new ? (
+                              <EyeOff className="h-4 w-4 text-gray-400" />
+                            ) : (
+                              <Eye className="h-4 w-4 text-gray-400" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Confirm New Password */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Confirm New Password
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPasswords.confirm ? "text" : "password"}
+                            value={passwordData.confirmPassword}
+                            onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                            className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                            placeholder="Confirm your new password"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPasswords(prev => ({ ...prev, confirm: !prev.confirm }))}
+                            className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                          >
+                            {showPasswords.confirm ? (
+                              <EyeOff className="h-4 w-4 text-gray-400" />
+                            ) : (
+                              <Eye className="h-4 w-4 text-gray-400" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowPasswordChange(false)
+                          setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' })
+                          setPasswordError('')
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handlePasswordChange}
+                        disabled={isChangingPassword}
+                        className="bg-blue-600 hover:bg-blue-700 text-white"
+                      >
+                        {isChangingPassword ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                            Changing...
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-4 w-4 mr-2" />
+                            Change Password
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
@@ -406,7 +733,7 @@ export default function SettingsPage() {
                     Two-Factor Authentication
                   </h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Add an extra layer of security to your account
+                    Add an extra layer of security to your account (Coming Soon)
                   </p>
                 </div>
                 <Button variant="outline" disabled>
