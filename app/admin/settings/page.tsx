@@ -40,13 +40,30 @@ export default function AdminSettingsPage() {
   const [isVerifying, setIsVerifying] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
+  
+  // Website settings state
+  const [websiteHeadline, setWebsiteHeadline] = useState("LATEST AI CHRONICLES")
+  const [headlineLoading, setHeadlineLoading] = useState(false)
 
   useEffect(() => {
     if (adminUser) {
       setCurrentEmail(adminUser.email || "")
     }
+    loadWebsiteSettings()
     setIsLoading(false)
   }, [adminUser])
+
+  const loadWebsiteSettings = async () => {
+    try {
+      const response = await fetch('/api/admin/website-settings')
+      const data = await response.json()
+      if (data.success) {
+        setWebsiteHeadline(data.settings.headline || 'LATEST AI CHRONICLES')
+      }
+    } catch (error) {
+      console.error('Error loading website settings:', error)
+    }
+  }
 
   const generateVerificationCode = () => {
     return Math.random().toString(36).substring(2, 8).toUpperCase()
@@ -175,6 +192,42 @@ export default function AdminSettingsPage() {
     setError("")
   }
 
+  const handleHeadlineUpdate = async () => {
+    if (!websiteHeadline.trim()) {
+      setError("Please enter a website headline")
+      return
+    }
+
+    setHeadlineLoading(true)
+    setError("")
+    setSuccess("")
+
+    try {
+      const response = await fetch('/api/admin/website-settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          headline: websiteHeadline.trim()
+        }),
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setSuccess("Website headline updated successfully!")
+        setError("")
+      } else {
+        setError(data.error || "Failed to update website headline")
+      }
+    } catch (error) {
+      setError("Network error. Please try again.")
+      console.error('Error updating headline:', error)
+    } finally {
+      setHeadlineLoading(false)
+    }
+  }
 
   return (
     <AdminRouteGuard>
@@ -241,6 +294,40 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Website Settings Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Website Settings
+            </CardTitle>
+            <CardDescription>Customize your website appearance and content</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="websiteHeadline">Website Headline</Label>
+              <Input
+                id="websiteHeadline"
+                type="text"
+                value={websiteHeadline}
+                onChange={(e) => setWebsiteHeadline(e.target.value)}
+                placeholder="Enter website headline"
+                maxLength={100}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                This appears as the main headline on your website homepage
+              </p>
+            </div>
+            <Button 
+              onClick={handleHeadlineUpdate}
+              disabled={headlineLoading}
+              className="w-full sm:w-auto"
+            >
+              {headlineLoading ? "Updating..." : "Update Headline"}
+            </Button>
           </CardContent>
         </Card>
 

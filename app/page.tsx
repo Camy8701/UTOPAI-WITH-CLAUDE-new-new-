@@ -63,14 +63,16 @@ export default function Page() {
   const { posts: firebaseNews, loading: newsLoading } = useFirebasePosts({
     published: true,
     contentType: 'news',
-    limit: 6
+    limit: 6,
+    sectionName: 'news' // Filter out posts hidden from news section
   })
   
   // Fetch AI tools from Firebase  
   const { posts: firebaseTools, loading: firebaseToolsLoading } = useFirebasePosts({
     published: true,
     contentType: 'tool', 
-    limit: 6
+    limit: 6,
+    sectionName: 'tools' // Filter out posts hidden from tools section
   })
   
   const { posts: aiTools, loading: toolsLoading } = useBlogPosts({ 

@@ -47,6 +47,7 @@ export interface BlogPost {
   buy_url?: string
   product_features?: string[]
   published_at?: any
+  hidden_from_sections?: string[] // Array of section names where this post should be hidden
 }
 
 export interface Comment {
@@ -301,6 +302,58 @@ export class BlogPostsAdmin {
     } catch (error) {
       console.error('Error deleting post:', error)
       throw new Error('Failed to delete post')
+    }
+  }
+
+  static async hidePostFromSection(postId: string, sectionName: string): Promise<void> {
+    try {
+      const postRef = doc(db, 'blog_posts', postId)
+      const postDoc = await getDoc(postRef)
+      
+      if (!postDoc.exists()) {
+        throw new Error('Post not found')
+      }
+      
+      const postData = postDoc.data() as BlogPost
+      const hiddenSections = postData.hidden_from_sections || []
+      
+      if (!hiddenSections.includes(sectionName)) {
+        hiddenSections.push(sectionName)
+        await updateDoc(postRef, {
+          hidden_from_sections: hiddenSections,
+          updated_at: serverTimestamp()
+        })
+      }
+      
+      console.log(`Post ${postId} hidden from section: ${sectionName}`)
+    } catch (error) {
+      console.error('Error hiding post from section:', error)
+      throw new Error('Failed to hide post from section')
+    }
+  }
+
+  static async showPostInSection(postId: string, sectionName: string): Promise<void> {
+    try {
+      const postRef = doc(db, 'blog_posts', postId)
+      const postDoc = await getDoc(postRef)
+      
+      if (!postDoc.exists()) {
+        throw new Error('Post not found')
+      }
+      
+      const postData = postDoc.data() as BlogPost
+      const hiddenSections = postData.hidden_from_sections || []
+      const updatedSections = hiddenSections.filter(section => section !== sectionName)
+      
+      await updateDoc(postRef, {
+        hidden_from_sections: updatedSections,
+        updated_at: serverTimestamp()
+      })
+      
+      console.log(`Post ${postId} shown in section: ${sectionName}`)
+    } catch (error) {
+      console.error('Error showing post in section:', error)
+      throw new Error('Failed to show post in section')
     }
   }
 

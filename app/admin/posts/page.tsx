@@ -18,7 +18,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { FileText, Plus, Search, Filter, Edit, Trash2, Eye, Calendar, User, Tag, Save, X, Globe, Upload, Image as ImageIcon, Music } from "lucide-react"
+import { FileText, Plus, Search, Filter, Edit, Trash2, Eye, Calendar, User, Tag, Save, X, Globe, Upload, Image as ImageIcon, Music, EyeOff, Settings } from "lucide-react"
 import AdminRouteGuard from '@/components/admin-route-guard'
 import { useAdminAuth } from '@/hooks/use-admin-auth'
 import { useFirebaseAuth } from "@/components/firebase-auth-provider"
@@ -41,6 +41,8 @@ export default function PostsPage() {
   const [editingPost, setEditingPost] = useState<BlogPost | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [postToDelete, setPostToDelete] = useState<string | null>(null)
+  const [sectionDialogOpen, setSectionDialogOpen] = useState(false)
+  const [postToManageSection, setPostToManageSection] = useState<BlogPost | null>(null)
 
   // Editor state
   const [editorData, setEditorData] = useState({
@@ -293,6 +295,28 @@ export default function PostsPage() {
     } catch (error) {
       console.error('Error deleting post:', error)
       toast.error('Failed to delete post. Please try again.')
+    }
+  }
+
+  const handleHideFromSection = async (postId: string, sectionName: string) => {
+    try {
+      await BlogPostsAdmin.hidePostFromSection(postId, sectionName)
+      toast.success(`Post hidden from ${sectionName} section!`)
+      await loadPosts()
+    } catch (error) {
+      console.error('Error hiding post from section:', error)
+      toast.error('Failed to hide post from section. Please try again.')
+    }
+  }
+
+  const handleShowInSection = async (postId: string, sectionName: string) => {
+    try {
+      await BlogPostsAdmin.showPostInSection(postId, sectionName)
+      toast.success(`Post shown in ${sectionName} section!`)
+      await loadPosts()
+    } catch (error) {
+      console.error('Error showing post in section:', error)
+      toast.error('Failed to show post in section. Please try again.')
     }
   }
 
@@ -622,6 +646,18 @@ export default function PostsPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => {
+                        setPostToManageSection(post)
+                        setSectionDialogOpen(true)
+                      }}
+                      className="flex items-center gap-1 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                    >
+                      <Settings className="h-4 w-4" />
+                      Sections
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
                         setPostToDelete(post.id!)
                         setDeleteDialogOpen(true)
                       }}
@@ -934,6 +970,149 @@ export default function PostsPage() {
             </Button>
             <Button variant="destructive" onClick={() => postToDelete && handleDeletePost(postToDelete)}>
               Delete Post
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Section Management Dialog */}
+      <Dialog open={sectionDialogOpen} onOpenChange={setSectionDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Manage Section Visibility</DialogTitle>
+            <DialogDescription>
+              Control which sections this post appears in: "{postToManageSection?.title}"
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {postToManageSection && (
+              <>
+                {/* Available sections based on content type */}
+                {postToManageSection.content_type === 'news' && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <div className="font-medium">News & Articles</div>
+                      <div className="text-sm text-gray-500">Homepage and News page</div>
+                    </div>
+                    {postToManageSection.hidden_from_sections?.includes('news') ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleShowInSection(postToManageSection.id!, 'news')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Show
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHideFromSection(postToManageSection.id!, 'news')}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <EyeOff className="h-4 w-4 mr-1" />
+                        Hide
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {postToManageSection.content_type === 'tool' && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <div className="font-medium">Best AI Tools</div>
+                      <div className="text-sm text-gray-500">Homepage and Tools page</div>
+                    </div>
+                    {postToManageSection.hidden_from_sections?.includes('tools') ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleShowInSection(postToManageSection.id!, 'tools')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Show
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHideFromSection(postToManageSection.id!, 'tools')}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <EyeOff className="h-4 w-4 mr-1" />
+                        Hide
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {(postToManageSection.content_type === 'story' || postToManageSection.content_type === 'featured_ai_fictions') && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <div className="font-medium">AI Stories</div>
+                      <div className="text-sm text-gray-500">Homepage and Stories page</div>
+                    </div>
+                    {postToManageSection.hidden_from_sections?.includes('stories') ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleShowInSection(postToManageSection.id!, 'stories')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Show
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHideFromSection(postToManageSection.id!, 'stories')}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <EyeOff className="h-4 w-4 mr-1" />
+                        Hide
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {postToManageSection.content_type === 'digital_products' && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <div className="font-medium">Digital Products</div>
+                      <div className="text-sm text-gray-500">Homepage and Products page</div>
+                    </div>
+                    {postToManageSection.hidden_from_sections?.includes('products') ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleShowInSection(postToManageSection.id!, 'products')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Show
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHideFromSection(postToManageSection.id!, 'products')}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <EyeOff className="h-4 w-4 mr-1" />
+                        Hide
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSectionDialogOpen(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

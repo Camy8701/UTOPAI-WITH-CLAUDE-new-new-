@@ -8,6 +8,7 @@ interface UseFirebasePostsOptions {
   contentType?: string | string[] // Add content_type filtering
   published?: boolean
   limit?: number
+  sectionName?: string // Section name to filter out hidden posts
 }
 
 interface UseFirebasePostsReturn {
@@ -49,6 +50,14 @@ export function useFirebasePosts(options: UseFirebasePostsOptions = {}): UseFire
       if (options.contentType) {
         const contentTypes = Array.isArray(options.contentType) ? options.contentType : [options.contentType]
         allPosts = allPosts.filter(post => contentTypes.includes(post.content_type))
+      }
+
+      // Filter out posts hidden from specific section
+      if (options.sectionName) {
+        allPosts = allPosts.filter(post => {
+          const hiddenSections = post.hidden_from_sections || []
+          return !hiddenSections.includes(options.sectionName!)
+        })
       }
 
       console.log('Firebase posts fetched:', allPosts.length, 'posts')

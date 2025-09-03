@@ -8,6 +8,25 @@ export default function HeroSection() {
   const textRef = useRef<HTMLHeadingElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [fontSize, setFontSize] = useState(80)
+  const [headline, setHeadline] = useState("LATEST AI CHRONICLES")
+
+  useEffect(() => {
+    // Fetch website settings
+    const fetchHeadline = async () => {
+      try {
+        const response = await fetch('/api/admin/website-settings')
+        const data = await response.json()
+        if (data.success && data.settings.headline) {
+          setHeadline(data.settings.headline)
+        }
+      } catch (error) {
+        console.error('Error fetching headline:', error)
+        // Keep default headline on error
+      }
+    }
+    
+    fetchHeadline()
+  }, [])
 
   useEffect(() => {
     const resizeText = () => {
@@ -60,7 +79,7 @@ export default function HeroSection() {
               minHeight: "1em", // Prevent layout shift
             }}
           >
-            LATEST AI CHRONICLES
+            {headline}
           </h1>
         </AnimateInView>
       </div>
