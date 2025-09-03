@@ -24,8 +24,17 @@ interface WebsiteSettings {
   updatedAt: string
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    // Basic admin authentication check
+    const sessionCookie = request.cookies.get('admin-session')?.value
+    if (!sessionCookie) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized - Admin access required' },
+        { status: 401 }
+      )
+    }
+
     const settingsRef = doc(db, 'website_settings', 'main')
     const settingsSnap = await getDoc(settingsRef)
     
@@ -55,6 +64,15 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    // Basic admin authentication check
+    const sessionCookie = request.cookies.get('admin-session')?.value
+    if (!sessionCookie) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized - Admin access required' },
+        { status: 401 }
+      )
+    }
+
     const body = await request.json()
     const { headline } = body
 

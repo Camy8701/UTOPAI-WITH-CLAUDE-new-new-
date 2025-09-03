@@ -987,8 +987,10 @@ export default function PostsPage() {
           <div className="space-y-4 py-4">
             {postToManageSection && (
               <>
-                {/* Available sections based on content type */}
-                {postToManageSection.content_type === 'news' && (
+                {/* Show ALL available sections where this content type can appear */}
+                
+                {/* News & Articles Section - Available for news, article content types */}
+                {(postToManageSection.content_type === 'news' || postToManageSection.content_type === 'article') && (
                   <div className="flex items-center justify-between p-3 border rounded-lg">
                     <div>
                       <div className="font-medium">News & Articles</div>
@@ -1018,36 +1020,7 @@ export default function PostsPage() {
                   </div>
                 )}
 
-                {postToManageSection.content_type === 'tool' && (
-                  <div className="flex items-center justify-between p-3 border rounded-lg">
-                    <div>
-                      <div className="font-medium">Best AI Tools</div>
-                      <div className="text-sm text-gray-500">Homepage and Tools page</div>
-                    </div>
-                    {postToManageSection.hidden_from_sections?.includes('tools') ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleShowInSection(postToManageSection.id!, 'tools')}
-                        className="text-green-600 hover:text-green-700"
-                      >
-                        <Eye className="h-4 w-4 mr-1" />
-                        Show
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleHideFromSection(postToManageSection.id!, 'tools')}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <EyeOff className="h-4 w-4 mr-1" />
-                        Hide
-                      </Button>
-                    )}
-                  </div>
-                )}
-
+                {/* AI Stories Section - Available for story, featured_ai_fictions content types */}
                 {(postToManageSection.content_type === 'story' || postToManageSection.content_type === 'featured_ai_fictions') && (
                   <div className="flex items-center justify-between p-3 border rounded-lg">
                     <div>
@@ -1078,6 +1051,38 @@ export default function PostsPage() {
                   </div>
                 )}
 
+                {/* Best AI Tools Section - Available for tool content type */}
+                {postToManageSection.content_type === 'tool' && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <div className="font-medium">Best AI Tools</div>
+                      <div className="text-sm text-gray-500">Homepage and Tools page</div>
+                    </div>
+                    {postToManageSection.hidden_from_sections?.includes('tools') ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleShowInSection(postToManageSection.id!, 'tools')}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <Eye className="h-4 w-4 mr-1" />
+                        Show
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleHideFromSection(postToManageSection.id!, 'tools')}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <EyeOff className="h-4 w-4 mr-1" />
+                        Hide
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {/* Digital Products Section - Available for digital_products content type */}
                 {postToManageSection.content_type === 'digital_products' && (
                   <div className="flex items-center justify-between p-3 border rounded-lg">
                     <div>
@@ -1107,6 +1112,64 @@ export default function PostsPage() {
                     )}
                   </div>
                 )}
+
+                {/* Main Homepage - ALL content types can be hidden from main homepage */}
+                <div className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-900/20">
+                  <div>
+                    <div className="font-medium">Main Homepage</div>
+                    <div className="text-sm text-gray-500">Featured content section on homepage</div>
+                  </div>
+                  {postToManageSection.hidden_from_sections?.includes('homepage') ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleShowInSection(postToManageSection.id!, 'homepage')}
+                      className="text-green-600 hover:text-green-700"
+                    >
+                      <Eye className="h-4 w-4 mr-1" />
+                      Show
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleHideFromSection(postToManageSection.id!, 'homepage')}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      <EyeOff className="h-4 w-4 mr-1" />
+                      Hide
+                    </Button>
+                  )}
+                </div>
+
+                {/* Collections/Browse Section - ALL content types can be shown in collections */}
+                <div className="flex items-center justify-between p-3 border rounded-lg bg-green-50 dark:bg-green-900/20">
+                  <div>
+                    <div className="font-medium">Collections/Browse</div>
+                    <div className="text-sm text-gray-500">General content browsing section</div>
+                  </div>
+                  {postToManageSection.hidden_from_sections?.includes('collections') ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleShowInSection(postToManageSection.id!, 'collections')}
+                      className="text-green-600 hover:text-green-700"
+                    >
+                      <Eye className="h-4 w-4 mr-1" />
+                      Show
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleHideFromSection(postToManageSection.id!, 'collections')}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      <EyeOff className="h-4 w-4 mr-1" />
+                      Hide
+                    </Button>
+                  )}
+                </div>
               </>
             )}
           </div>
