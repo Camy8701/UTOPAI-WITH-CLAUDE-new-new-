@@ -64,6 +64,16 @@ export default function PostsPage() {
     buy_url: "",
     product_features: [] as string[],
     featureInput: "",
+    // Section visibility controls
+    sections: {
+      stories: true,        // AI Stories section
+      news: false,         // News & Articles section  
+      tools: false,        // Best AI Tools section
+      products: false,     // Digital Products section
+      hero: false,         // Hero section
+      homepage: true,      // Main homepage
+      collections: true   // Collections/Browse section
+    }
   })
 
   const contentTypes = [
@@ -75,6 +85,72 @@ export default function PostsPage() {
     { value: "featured_ai_fictions", label: "Featured AI Fictions", icon: "🎭" },
     { value: "digital_products", label: "Digital Products", icon: "💎" },
   ]
+
+  const availableSections = [
+    { key: "stories", label: "AI Stories", description: "AI stories and fiction content", icon: "📖", path: "/ai-stories" },
+    { key: "news", label: "News & Articles", description: "News articles and general content", icon: "📢", path: "/news" },
+    { key: "tools", label: "Best AI Tools", description: "AI tool reviews and recommendations", icon: "⚡", path: "/best-of-ai" },
+    { key: "products", label: "Digital Products", description: "Digital products and services", icon: "💎", path: "/products" },
+    { key: "hero", label: "Hero Section", description: "Main homepage hero content", icon: "🎯", path: "/" },
+    { key: "homepage", label: "Main Homepage", description: "Featured content on homepage", icon: "🏠", path: "/" },
+    { key: "collections", label: "Collections/Browse", description: "General content browsing", icon: "📚", path: "/collections" },
+  ]
+
+  // Helper function to convert content_type and hidden_from_sections to sections object
+  const getDefaultSections = (contentType: string, hiddenFromSections: string[] = []) => {
+    const sections = {
+      stories: false,
+      news: false, 
+      tools: false,
+      products: false,
+      hero: false,
+      homepage: true,  // Show on homepage by default
+      collections: true // Show in collections by default
+    }
+
+    // Set appropriate default section based on content type
+    switch (contentType) {
+      case 'story':
+      case 'featured_ai_fictions':
+        sections.stories = true
+        break
+      case 'news':
+      case 'article':
+        sections.news = true
+        break
+      case 'tool':
+        sections.tools = true
+        break
+      case 'digital_products':
+        sections.products = true
+        break
+      case 'hero':
+        sections.hero = true
+        break
+    }
+
+    // Apply hidden sections (invert the logic)
+    hiddenFromSections.forEach(section => {
+      if (section in sections) {
+        (sections as any)[section] = false
+      }
+    })
+
+    return sections
+  }
+
+  // Helper function to convert sections object back to hidden_from_sections array
+  const getSectionsAsHidden = (sections: any) => {
+    const hiddenSections: string[] = []
+    
+    Object.keys(sections).forEach(sectionKey => {
+      if (!sections[sectionKey]) { // If section is disabled, add to hidden list
+        hiddenSections.push(sectionKey)
+      }
+    })
+    
+    return hiddenSections
+  }
 
   // Load posts from Firebase
   const loadPosts = async () => {
@@ -149,6 +225,8 @@ export default function PostsPage() {
       buy_url: "",
       product_features: [],
       featureInput: "",
+      // Section visibility controls
+      sections: getDefaultSections("story")
     })
     setShowEditor(true)
   }
@@ -174,6 +252,8 @@ export default function PostsPage() {
       buy_url: post.buy_url || "",
       product_features: post.product_features || [],
       featureInput: "",
+      // Section visibility controls - convert from existing data
+      sections: getDefaultSections(post.content_type, post.hidden_from_sections)
     })
     setShowEditor(true)
   }
@@ -230,6 +310,9 @@ export default function PostsPage() {
         }
       }
 
+      // Convert sections to hidden_from_sections for backward compatibility
+      const hiddenFromSections = getSectionsAsHidden(editorData.sections)
+
       const postData: Omit<BlogPost, 'id'> = {
         title: editorData.title.trim(),
         excerpt: editorData.excerpt.trim() || undefined,
@@ -244,6 +327,7 @@ export default function PostsPage() {
         tags: editorData.tags,
         thumbnail_url: thumbnailUrl || editingPost?.thumbnail_url,
         audio_url: audioUrl || editingPost?.audio_url,
+        hidden_from_sections: hiddenFromSections, // Convert sections to hidden format
         // Product-specific fields (only include if content_type is digital_products and values exist)
         ...(editorData.content_type === 'digital_products' && {
           ...(editorData.price.trim() && { price: editorData.price.trim() }),
@@ -880,7 +964,70 @@ export default function PostsPage() {
               </div>
 
               <div>
-                <Label>Content Type</Label>
+                <Label className="text-base font-medium">Section Visibility</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+                  Choose where this post should appear on your website
+                </p>
+                <div className="space-y-3 max-h-60 overflow-y-auto">
+                  {availableSections.map((section) => (
+                    <div key={section.key} className="flex items-start space-x-3 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
+                      <Switch
+                        id={`section-${section.key}`}
+                        checked={editorData.sections[section.key as keyof typeof editorData.sections]}
+                        onCheckedChange={(checked) => {
+                          const newSections = {
+                            ...editorData.sections,
+                            [section.key]: checked
+                          }
+                          
+                          // Auto-update content type based on primary section
+                          let newContentType = editorData.content_type
+                          if (checked) {
+                            switch (section.key) {
+                              case 'stories':
+                                newContentType = 'story'
+                                break
+                              case 'news':
+                                newContentType = 'news'
+                                break
+                              case 'tools':
+                                newContentType = 'tool'
+                                break
+                              case 'products':
+                                newContentType = 'digital_products'
+                                break
+                              case 'hero':
+                                newContentType = 'hero'
+                                break
+                            }
+                          }
+                          
+                          setEditorData((prev) => ({
+                            ...prev,
+                            sections: newSections,
+                            content_type: newContentType
+                          }))
+                        }}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <Label 
+                          htmlFor={`section-${section.key}`}
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <span>{section.icon}</span>
+                          <span className="font-medium">{section.label}</span>
+                        </Label>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {section.description} • {section.path}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label>Content Type (Auto-detected)</Label>
                 <Select
                   value={editorData.content_type}
                   onValueChange={(value: "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products") =>
@@ -898,6 +1045,9 @@ export default function PostsPage() {
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Content type for categorization and compatibility
+                </p>
               </div>
 
               <div>
