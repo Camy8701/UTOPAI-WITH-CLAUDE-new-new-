@@ -68,6 +68,11 @@ export default function SavedPostsPage() {
       
       setSavedPosts(data.saved_posts || [])
       setTotalPages(Math.ceil((data.total || 0) / postsPerPage))
+      
+      // If there's a message from the API (like database unavailable), log it but don't show as error
+      if (data.message && data.saved_posts?.length === 0) {
+        console.log('API message:', data.message)
+      }
     } catch (error: any) {
       console.error('Error loading saved posts:', error)
       

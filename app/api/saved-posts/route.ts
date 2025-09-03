@@ -40,33 +40,85 @@ async function verifyUserAuth(request: NextRequest) {
 // GET /api/saved-posts - Get user's saved posts
 export async function GET(request: NextRequest) {
   try {
+    console.log('🔍 Saved Posts API - Starting GET request')
+    
     const { userId } = await verifyUserAuth(request)
+    console.log('✅ Authentication successful for user:', userId)
     
     const url = new URL(request.url)
     const page = parseInt(url.searchParams.get('page') || '1')
     const pageSize = parseInt(url.searchParams.get('limit') || '12')
     
-    // Get saved posts for user
+    console.log('📊 Query parameters:', { page, pageSize, userId })
+    
+    // Check if db is available
+    if (!db) {
+      console.error('❌ Firebase db is not initialized - returning empty state gracefully')
+      return NextResponse.json({
+        success: true,
+        saved_posts: [],
+        total: 0,
+        page,
+        page_size: pageSize,
+        message: 'No saved posts yet. Start exploring the blog to save posts!'
+      })
+    }
+    
+    console.log('🔗 Firebase db available, querying saved posts...')
+    
+    // Get saved posts for user - use a simpler query first
     const savedPostsRef = collection(db, 'savedPosts')
+    console.log('📂 Created collection reference')
+    
+    // Start with a basic query without orderBy to avoid index issues
     const q = query(
       savedPostsRef,
       where('userId', '==', userId),
-      orderBy('createdAt', 'desc'),
       limit(pageSize)
     )
     
+    console.log('🔍 Executing Firestore query...')
+    
     const savedPostsSnapshot = await getDocs(q)
-    const savedPostsData = savedPostsSnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }))
+    console.log('📊 Query executed successfully. Documents found:', savedPostsSnapshot.docs.length)
+    
+    const savedPostsData = savedPostsSnapshot.docs.map(doc => {
+      const data = doc.data()
+      console.log('📄 Processing doc:', doc.id, data)
+      return {
+        id: doc.id,
+        ...data
+      }
+    })
+    
+    console.log('🔄 Processing', savedPostsData.length, 'saved posts...')
+    
+    // If no saved posts, return empty result immediately
+    if (savedPostsData.length === 0) {
+      console.log('📭 No saved posts found for user')
+      return NextResponse.json({
+        saved_posts: [],
+        total: 0,
+        page,
+        page_size: pageSize
+      })
+    }
     
     // Get full post details for each saved post
+    console.log('🔄 Fetching post details for saved posts...')
     const savedPostsWithDetails = await Promise.all(
-      savedPostsData.map(async (savedPost: any) => {
+      savedPostsData.map(async (savedPost: any, index: number) => {
         try {
+          console.log(`📖 Processing saved post ${index + 1}/${savedPostsData.length}:`, savedPost.postId)
+          
+          if (!savedPost.postId) {
+            console.warn('⚠️ Saved post missing postId:', savedPost)
+            return null
+          }
+          
           const postRef = doc(db, 'blog_posts', savedPost.postId)
           const postSnapshot = await getDoc(postRef)
+          console.log('📄 Post lookup result:', { exists: postSnapshot.exists(), postId: savedPost.postId })
           
           if (postSnapshot.exists()) {
             const postData = postSnapshot.data()
@@ -120,28 +172,51 @@ export async function GET(request: NextRequest) {
     
     // Filter out any null results
     const validSavedPosts = savedPostsWithDetails.filter(post => post !== null)
+    console.log('✅ Successfully processed saved posts:', validSavedPosts.length)
     
-    return NextResponse.json({
+    const result = {
       saved_posts: validSavedPosts,
       total: validSavedPosts.length,
       page,
       page_size: pageSize
-    })
+    }
+    
+    console.log('📤 Returning API response:', result)
+    return NextResponse.json(result)
     
   } catch (error: any) {
-    console.error('Error fetching saved posts:', error)
+    console.error('❌ Error fetching saved posts:', error)
+    console.error('❌ Error stack:', error.stack)
     
     if (error.message === 'Authentication required') {
+      console.log('🔐 Authentication error - returning 401')
       return NextResponse.json(
-        { error: 'Authentication required' },
+        { 
+          success: false, 
+          error: 'Authentication required',
+          saved_posts: [],
+          total: 0
+        },
         { status: 401 }
       )
     }
     
+    // For development, return a more detailed error
+    const errorDetails = {
+      message: error.message || 'Unknown error',
+      code: error.code || 'unknown',
+      name: error.name || 'Error'
+    }
+    
+    console.error('💥 Detailed error info:', errorDetails)
+    
     return NextResponse.json(
       { 
+        success: false,
         error: 'Failed to fetch saved posts',
-        details: error.message || 'Unknown error'
+        details: errorDetails,
+        saved_posts: [],
+        total: 0
       },
       { status: 500 }
     )
