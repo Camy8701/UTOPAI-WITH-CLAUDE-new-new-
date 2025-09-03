@@ -15,23 +15,32 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 
-// Helper to verify Firebase user token
-async function verifyUserToken(request: NextRequest) {
+// Helper to verify user authentication
+async function verifyUserAuth(request: NextRequest) {
+  // Try to get user info from cookies first (session-based)
+  const userIdFromCookie = request.cookies.get('user-id')?.value
+  const userEmailFromCookie = request.cookies.get('user-email')?.value
+  
+  if (userIdFromCookie && userEmailFromCookie) {
+    return { userId: userIdFromCookie, userEmail: userEmailFromCookie }
+  }
+  
+  // Fallback to headers (for API calls with auth headers)
   const authHeader = request.headers.get('authorization')
   const userId = request.headers.get('x-user-id')
   const userEmail = request.headers.get('x-user-email')
   
-  if (!authHeader || !userId) {
-    throw new Error('Authentication required')
+  if (authHeader && userId) {
+    return { userId, userEmail }
   }
   
-  return { userId, userEmail }
+  throw new Error('Authentication required')
 }
 
 // GET /api/saved-posts - Get user's saved posts
 export async function GET(request: NextRequest) {
   try {
-    const { userId } = await verifyUserToken(request)
+    const { userId } = await verifyUserAuth(request)
     
     const url = new URL(request.url)
     const page = parseInt(url.searchParams.get('page') || '1')
@@ -142,7 +151,7 @@ export async function GET(request: NextRequest) {
 // POST /api/saved-posts - Save or unsave a post
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await verifyUserToken(request)
+    const { userId } = await verifyUserAuth(request)
     const { postId, postTitle, postSlug, action } = await request.json()
     
     if (!postId || !postTitle) {
