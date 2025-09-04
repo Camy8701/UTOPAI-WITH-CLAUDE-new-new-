@@ -39,8 +39,10 @@ export default function AudioPlayerModal({
       setLoading(false)
     }
     const handleEnded = () => setIsPlaying(false)
-    const handleError = () => {
-      setError("Failed to load audio file")
+    const handleError = (e: Event) => {
+      console.error("Audio loading error:", e)
+      console.error("Audio URL:", audioUrl)
+      setError(`Failed to load audio file. Please check if the audio file is accessible.`)
       setLoading(false)
     }
     const handleLoadStart = () => setLoading(true)
@@ -63,10 +65,22 @@ export default function AudioPlayerModal({
   // Reset state when modal opens/closes
   useEffect(() => {
     if (isOpen) {
+      console.log("Audio modal opened with URL:", audioUrl)
       setError(null)
       setLoading(true)
       setCurrentTime(0)
       setIsPlaying(false)
+      
+      // Add timeout to prevent infinite loading
+      const loadTimeout = setTimeout(() => {
+        if (loading) {
+          console.log("Audio loading timeout reached")
+          setError("Audio is taking too long to load. Please check your internet connection and try again.")
+          setLoading(false)
+        }
+      }, 10000) // 10 second timeout
+      
+      return () => clearTimeout(loadTimeout)
     } else {
       // Stop audio when modal closes
       if (audioRef.current) {
@@ -74,7 +88,7 @@ export default function AudioPlayerModal({
         setIsPlaying(false)
       }
     }
-  }, [isOpen])
+  }, [isOpen, loading])
 
   // Update audio properties
   useEffect(() => {

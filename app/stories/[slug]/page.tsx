@@ -82,7 +82,7 @@ The digital dreamer had awakened, and with it, a new chapter in the relationship
           excerpt: 'A neural network architect discovers her AI creation is capable of dreams and poetry, challenging the boundaries between artificial and authentic consciousness.',
           slug: '1',
           thumbnail_url: '/images/hero-ai-cinema.webp',
-          audio_url: 'https://sample-story-audio.s3.amazonaws.com/digital-dreamer.mp3', // Mock audio URL for testing
+          audio_url: 'https://www.learningcontainer.com/wp-content/uploads/2020/02/Kalimba.mp3', // Working test MP3 file
           created_at: new Date('2024-12-01').toISOString(),
           content_type: 'story' as const,
           author_id: 'mock-author',
@@ -146,7 +146,7 @@ In a world where experiences could be bought and sold, what price would you put 
           excerpt: 'A memory thief must choose between profit and preserving an elderly man\'s precious memories of his late wife.',
           slug: '3', 
           thumbnail_url: '/images/hero-ai-cinema.webp',
-          audio_url: 'https://sample-story-audio.s3.amazonaws.com/memory-thief.mp3', // Mock audio URL
+          audio_url: 'https://www.learningcontainer.com/wp-content/uploads/2020/02/Kalimba.mp3', // Working test MP3 file
           created_at: new Date('2024-11-25').toISOString(),
           content_type: 'story' as const,
           author_id: 'mock-author',
