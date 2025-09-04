@@ -11,8 +11,8 @@ export default function HeroSection() {
   const [headline, setHeadline] = useState<string | null>(null) // Start with null to indicate loading
   const [isLoading, setIsLoading] = useState(true)
 
+  // First useEffect: Fetch website settings
   useEffect(() => {
-    // Fetch website settings
     const fetchHeadline = async () => {
       try {
         const response = await fetch('/api/admin/website-settings')
@@ -33,22 +33,7 @@ export default function HeroSection() {
     fetchHeadline()
   }, [])
 
-  // Don't render until we have the headline
-  if (isLoading || !headline) {
-    return (
-      <section className="relative py-16 lg:py-24 flex items-center justify-center bg-white dark:bg-gray-900">
-        <div className="container mx-auto px-4 text-center">
-          <div style={{ minHeight: "1em", opacity: 0 }}>
-            {/* Invisible placeholder to prevent layout shift */}
-            <h1 className="font-semibold text-black dark:text-white tracking-tighter leading-none uppercase font-geliat whitespace-nowrap">
-              LOADING...
-            </h1>
-          </div>
-        </div>
-      </section>
-    )
-  }
-
+  // Second useEffect: Handle text resizing (must be called on every render)
   useEffect(() => {
     const resizeText = () => {
       if (!textRef.current || !containerRef.current) return
@@ -87,6 +72,22 @@ export default function HeroSection() {
       }
     }
   }, [headline]) // Re-run when headline changes
+
+  // Don't render content until we have the headline
+  if (isLoading || !headline) {
+    return (
+      <section className="relative py-16 lg:py-24 flex items-center justify-center bg-white dark:bg-gray-900">
+        <div className="container mx-auto px-4 text-center">
+          <div style={{ minHeight: "1em", opacity: 0 }}>
+            {/* Invisible placeholder to prevent layout shift */}
+            <h1 className="font-semibold text-black dark:text-white tracking-tighter leading-none uppercase font-geliat whitespace-nowrap">
+              LOADING...
+            </h1>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="relative py-16 lg:py-24 flex items-center justify-center bg-white dark:bg-gray-900">
