@@ -194,9 +194,36 @@ The age of Corporate control was ending. The age of human potential was just beg
 THE END`
 
   const carouselImages: CarouselImage[] = [
-    { src: "/images/carousel-1.webp", alt: "utopai.blog and dystopai face split" },
-    { src: "/images/carousel-2.webp", alt: "utopai.blog and dystopai geometric design" },
-    { src: "/images/carousel-3.webp", alt: "utopai.blog and dystopai eyes close-up" },
+    { 
+      src: "/images/carousel-1.webp", 
+      alt: "utopai.blog and dystopai face split",
+      story: {
+        id: "neuralink-story",
+        title: "NEURALINK 15MIN",
+        slug: "neuralink-15min",
+        description: "Elena Marole navigates a dystopian Europe in 2035 where Neuralink technology controls society."
+      }
+    },
+    { 
+      src: "/images/carousel-2.webp", 
+      alt: "utopai.blog and dystopai geometric design",
+      story: {
+        id: "ai-husband-story", 
+        title: "She used AI to steal my husband",
+        slug: "she-used-ai-to-steal-my-husband",
+        description: "A thrilling story about AI, relationships, and betrayal."
+      }
+    },
+    { 
+      src: "/images/carousel-3.webp", 
+      alt: "utopai.blog and dystopai eyes close-up",
+      story: {
+        id: "consciousness-story",
+        title: "The Digital Consciousness Awakening", 
+        slug: "digital-consciousness-awakening",
+        description: "When an AI achieves true consciousness, the world changes forever."
+      }
+    },
   ]
 
   useEffect(() => {
@@ -211,6 +238,40 @@ THE END`
     } else if (action === "listen") {
       // Audio functionality requires pre-recorded audio files
       console.log("Audio feature requires pre-recorded files")
+    }
+  }
+
+  const handleCarouselRead = (story: CarouselImage['story']) => {
+    if (!story) return
+    
+    // Try to find the story in featuredCollections by matching title or id
+    const matchingStory = featuredCollections.find(s => 
+      s.title === story.title || s.title.includes(story.title.split(' ')[0])
+    )
+    
+    if (matchingStory) {
+      if (story.slug && typeof window !== 'undefined') {
+        window.open(`/stories/${story.slug}`, '_blank')
+      } else {
+        setSelectedStory(matchingStory)
+        setStoryModalOpen(true)
+      }
+    }
+  }
+
+  const handleCarouselListen = (story: CarouselImage['story']) => {
+    if (!story) return
+    
+    // Check if story has audio URL
+    if (story.audio_url && story.audio_url.trim()) {
+      setCurrentAudio({
+        url: story.audio_url,
+        title: story.title,
+        description: story.description
+      })
+      setAudioPlayerOpen(true)
+    } else {
+      console.log('No audio available for this story')
     }
   }
 
@@ -534,7 +595,12 @@ THE END`
                   <p className="text-gray-600 dark:text-gray-300">Curated collection of outstanding AI narratives</p>
                 </div>
               </div>
-              <AutoScrollCarousel images={carouselImages} speed={30} />
+              <AutoScrollCarousel 
+                images={carouselImages} 
+                speed={30} 
+                onReadClick={handleCarouselRead}
+                onListenClick={handleCarouselListen}
+              />
             </div>
           </AnimateInView>
         </section>

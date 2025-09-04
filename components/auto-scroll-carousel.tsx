@@ -7,15 +7,30 @@ import Image from "next/image"
 interface CarouselImage {
   src: string
   alt: string
+  story?: {
+    id: string
+    title: string
+    slug?: string
+    description: string
+    audio_url?: string
+  }
 }
 
 interface AutoScrollCarouselProps {
   images: CarouselImage[]
   speed?: number
   className?: string
+  onReadClick?: (story: CarouselImage['story']) => void
+  onListenClick?: (story: CarouselImage['story']) => void
 }
 
-export default function AutoScrollCarousel({ images, speed = 20, className = "" }: AutoScrollCarouselProps) {
+export default function AutoScrollCarousel({ 
+  images, 
+  speed = 20, 
+  className = "", 
+  onReadClick, 
+  onListenClick 
+}: AutoScrollCarouselProps) {
   const [duplicatedImages, setDuplicatedImages] = useState<CarouselImage[]>([])
   const containerRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -50,7 +65,7 @@ export default function AutoScrollCarousel({ images, speed = 20, className = "" 
         {duplicatedImages.map((image, index) => (
           <motion.div
             key={index}
-            className="min-w-[560px] h-[400px] relative rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-r from-blue-600 to-red-600 p-[2px]"
+            className="min-w-[560px] h-[400px] relative rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-r from-blue-600 to-red-600 p-[2px] group"
             whileHover={{ scale: 1.05 }}
             transition={{ duration: 0.3 }}
           >
@@ -62,6 +77,44 @@ export default function AutoScrollCarousel({ images, speed = 20, className = "" 
                 className="object-cover"
                 sizes="(max-width: 768px) 100vw, 560px"
               />
+              {/* Gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              
+              {/* Story content overlay */}
+              {image.story && (
+                <div className="absolute inset-0 flex flex-col justify-end p-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <h3 className="text-xl font-bold mb-2 drop-shadow-2xl">{image.story.title}</h3>
+                  <p className="text-sm text-gray-200 mb-4 line-clamp-2 drop-shadow-lg">{image.story.description}</p>
+                  
+                  {/* Action buttons */}
+                  <div className="flex gap-3">
+                    <motion.button
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium shadow-lg"
+                      whileHover={{ scale: 1.05, y: -2, boxShadow: "0 10px 25px rgba(59, 130, 246, 0.4)" }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onReadClick?.(image.story)
+                      }}
+                    >
+                      Read
+                    </motion.button>
+                    <motion.button
+                      className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium shadow-lg"
+                      whileHover={{ scale: 1.05, y: -2, boxShadow: "0 10px 25px rgba(239, 68, 68, 0.4)" }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onListenClick?.(image.story)
+                      }}
+                    >
+                      Listen
+                    </motion.button>
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
         ))}
