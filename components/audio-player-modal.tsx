@@ -28,13 +28,16 @@ export default function AudioPlayerModal({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Update progress
+  // Update progress and handle audio events
   useEffect(() => {
     const audio = audioRef.current
-    if (!audio) return
+    if (!audio || !isOpen) return
+
+    console.log("Setting up audio event listeners for URL:", audioUrl)
 
     const updateTime = () => setCurrentTime(audio.currentTime)
     const updateDuration = () => {
+      console.log("Audio metadata loaded, duration:", audio.duration)
       setDuration(audio.duration)
       setLoading(false)
     }
@@ -45,22 +48,41 @@ export default function AudioPlayerModal({
       setError(`Failed to load audio file. Please check if the audio file is accessible.`)
       setLoading(false)
     }
-    const handleLoadStart = () => setLoading(true)
+    const handleLoadStart = () => {
+      console.log("Audio load started")
+      setLoading(true)
+    }
+    const handleCanPlay = () => {
+      console.log("Audio can play")
+      setLoading(false)
+    }
 
     audio.addEventListener('timeupdate', updateTime)
     audio.addEventListener('loadedmetadata', updateDuration)
+    audio.addEventListener('canplay', handleCanPlay)
     audio.addEventListener('ended', handleEnded)
     audio.addEventListener('error', handleError)
     audio.addEventListener('loadstart', handleLoadStart)
 
+    // Force reload the audio if it's not already loading
+    if (audio.readyState === 0) {
+      console.log("Audio not loaded, forcing load")
+      audio.load()
+    } else if (audio.readyState >= 1) {
+      console.log("Audio already has metadata, setting duration")
+      setDuration(audio.duration)
+      setLoading(false)
+    }
+
     return () => {
       audio.removeEventListener('timeupdate', updateTime)
       audio.removeEventListener('loadedmetadata', updateDuration)
+      audio.removeEventListener('canplay', handleCanPlay)
       audio.removeEventListener('ended', handleEnded)
       audio.removeEventListener('error', handleError)
       audio.removeEventListener('loadstart', handleLoadStart)
     }
-  }, [audioUrl])
+  }, [audioUrl, isOpen])
 
   // Reset state when modal opens/closes
   useEffect(() => {
