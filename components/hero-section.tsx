@@ -8,7 +8,8 @@ export default function HeroSection() {
   const textRef = useRef<HTMLHeadingElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [fontSize, setFontSize] = useState(80)
-  const [headline, setHeadline] = useState("LATEST AI CHRONICLES")
+  const [headline, setHeadline] = useState<string | null>(null) // Start with null to indicate loading
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     // Fetch website settings
@@ -18,15 +19,35 @@ export default function HeroSection() {
         const data = await response.json()
         if (data.success && data.settings.headline) {
           setHeadline(data.settings.headline)
+        } else {
+          setHeadline("LATEST AI CHRONICLES") // Fallback
         }
       } catch (error) {
         console.error('Error fetching headline:', error)
-        // Keep default headline on error
+        setHeadline("LATEST AI CHRONICLES") // Fallback on error
+      } finally {
+        setIsLoading(false)
       }
     }
     
     fetchHeadline()
   }, [])
+
+  // Don't render until we have the headline
+  if (isLoading || !headline) {
+    return (
+      <section className="relative py-16 lg:py-24 flex items-center justify-center bg-white dark:bg-gray-900">
+        <div className="container mx-auto px-4 text-center">
+          <div style={{ minHeight: "1em", opacity: 0 }}>
+            {/* Invisible placeholder to prevent layout shift */}
+            <h1 className="font-semibold text-black dark:text-white tracking-tighter leading-none uppercase font-geliat whitespace-nowrap">
+              LOADING...
+            </h1>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   useEffect(() => {
     const resizeText = () => {
@@ -65,7 +86,7 @@ export default function HeroSection() {
         window.removeEventListener("resize", resizeText)
       }
     }
-  }, [])
+  }, [headline]) // Re-run when headline changes
 
   return (
     <section className="relative py-16 lg:py-24 flex items-center justify-center bg-white dark:bg-gray-900">

@@ -43,7 +43,8 @@ export async function middleware(request: NextRequest) {
       pathname !== '/api/admin/debug' &&
       pathname !== '/api/admin/test-upload' &&
       pathname !== '/api/admin/diagnostics' &&
-      pathname !== '/api/admin/security-events') {
+      pathname !== '/api/admin/security-events' &&
+      !(pathname === '/api/admin/website-settings' && request.method === 'GET')) {
     const apiResult = await handleAdminAPIProtection(request)
     if (apiResult) return apiResult
   }

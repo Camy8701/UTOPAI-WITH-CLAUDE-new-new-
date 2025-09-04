@@ -44,6 +44,17 @@ export default function AdminSettingsPage() {
   // Website settings state
   const [websiteHeadline, setWebsiteHeadline] = useState("LATEST AI CHRONICLES")
   const [headlineLoading, setHeadlineLoading] = useState(false)
+  const [sectionTitles, setSectionTitles] = useState({
+    hero: "LATEST AI CHRONICLES",
+    featuredCollection: "Featured Collection",
+    aiStories: "AI Stories", 
+    newsArticles: "News & Articles Collection",
+    bestTools: "Best AI Tools",
+    digitalProducts: "Digital Products",
+    collections: "Collections",
+    quizzes: "AI Knowledge Quiz"
+  })
+  const [sectionLoading, setSectionLoading] = useState(false)
 
   useEffect(() => {
     if (adminUser) {
@@ -59,6 +70,18 @@ export default function AdminSettingsPage() {
       const data = await response.json()
       if (data.success) {
         setWebsiteHeadline(data.settings.headline || 'LATEST AI CHRONICLES')
+        if (data.settings.sectionTitles) {
+          setSectionTitles({
+            hero: data.settings.sectionTitles.hero || "LATEST AI CHRONICLES",
+            featuredCollection: data.settings.sectionTitles.featuredCollection || "Featured Collection",
+            aiStories: data.settings.sectionTitles.aiStories || "AI Stories",
+            newsArticles: data.settings.sectionTitles.newsArticles || "News & Articles Collection", 
+            bestTools: data.settings.sectionTitles.bestTools || "Best AI Tools",
+            digitalProducts: data.settings.sectionTitles.digitalProducts || "Digital Products",
+            collections: data.settings.sectionTitles.collections || "Collections",
+            quizzes: data.settings.sectionTitles.quizzes || "AI Knowledge Quiz"
+          })
+        }
       }
     } catch (error) {
       console.error('Error loading website settings:', error)
@@ -229,6 +252,38 @@ export default function AdminSettingsPage() {
     }
   }
 
+  const handleSectionTitleUpdate = async () => {
+    setSectionLoading(true)
+    setError("")
+    setSuccess("")
+
+    try {
+      const response = await fetch('/api/admin/website-settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sectionTitles: sectionTitles
+        }),
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setSuccess("Section titles updated successfully!")
+        setError("")
+      } else {
+        setError(data.error || "Failed to update section titles")
+      }
+    } catch (error) {
+      setError("Network error. Please try again.")
+      console.error('Error updating section titles:', error)
+    } finally {
+      setSectionLoading(false)
+    }
+  }
+
   return (
     <AdminRouteGuard>
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -328,6 +383,107 @@ export default function AdminSettingsPage() {
             >
               {headlineLoading ? "Updating..." : "Update Headline"}
             </Button>
+
+            <div className="mt-6 pt-6 border-t">
+              <h3 className="font-medium text-lg mb-4">Section Titles</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="heroTitle">Hero Section</Label>
+                  <Input
+                    id="heroTitle"
+                    type="text"
+                    value={sectionTitles.hero}
+                    onChange={(e) => setSectionTitles({...sectionTitles, hero: e.target.value})}
+                    placeholder="Hero section title"
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="featuredCollectionTitle">Featured Collection</Label>
+                  <Input
+                    id="featuredCollectionTitle"
+                    type="text"
+                    value={sectionTitles.featuredCollection}
+                    onChange={(e) => setSectionTitles({...sectionTitles, featuredCollection: e.target.value})}
+                    placeholder="Featured collection title"
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="aiStoriesTitle">AI Stories</Label>
+                  <Input
+                    id="aiStoriesTitle"
+                    type="text"
+                    value={sectionTitles.aiStories}
+                    onChange={(e) => setSectionTitles({...sectionTitles, aiStories: e.target.value})}
+                    placeholder="AI Stories section title"
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="newsArticlesTitle">News & Articles</Label>
+                  <Input
+                    id="newsArticlesTitle"
+                    type="text"
+                    value={sectionTitles.newsArticles}
+                    onChange={(e) => setSectionTitles({...sectionTitles, newsArticles: e.target.value})}
+                    placeholder="News & Articles section title"
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="bestToolsTitle">Best AI Tools</Label>
+                  <Input
+                    id="bestToolsTitle"
+                    type="text"
+                    value={sectionTitles.bestTools}
+                    onChange={(e) => setSectionTitles({...sectionTitles, bestTools: e.target.value})}
+                    placeholder="Best AI Tools section title"
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="digitalProductsTitle">Digital Products</Label>
+                  <Input
+                    id="digitalProductsTitle"
+                    type="text"
+                    value={sectionTitles.digitalProducts}
+                    onChange={(e) => setSectionTitles({...sectionTitles, digitalProducts: e.target.value})}
+                    placeholder="Digital Products section title"
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="collectionsTitle">Collections</Label>
+                  <Input
+                    id="collectionsTitle"
+                    type="text"
+                    value={sectionTitles.collections}
+                    onChange={(e) => setSectionTitles({...sectionTitles, collections: e.target.value})}
+                    placeholder="Collections section title"
+                    maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quizzesTitle">AI Knowledge Quiz</Label>
+                  <Input
+                    id="quizzesTitle"
+                    type="text"
+                    value={sectionTitles.quizzes}
+                    onChange={(e) => setSectionTitles({...sectionTitles, quizzes: e.target.value})}
+                    placeholder="Quiz section title"
+                    maxLength={100}
+                  />
+                </div>
+              </div>
+              <Button 
+                onClick={handleSectionTitleUpdate}
+                disabled={sectionLoading}
+                className="w-full sm:w-auto mt-4"
+              >
+                {sectionLoading ? "Updating..." : "Update Section Titles"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
