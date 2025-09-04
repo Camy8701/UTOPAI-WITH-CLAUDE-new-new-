@@ -70,23 +70,25 @@ export default function AudioPlayerModal({
       setLoading(true)
       setCurrentTime(0)
       setIsPlaying(false)
-      
-      // Add timeout to prevent infinite loading
-      const loadTimeout = setTimeout(() => {
-        if (loading) {
-          console.log("Audio loading timeout reached")
-          setError("Audio is taking too long to load. Please check your internet connection and try again.")
-          setLoading(false)
-        }
-      }, 10000) // 10 second timeout
-      
-      return () => clearTimeout(loadTimeout)
     } else {
       // Stop audio when modal closes
       if (audioRef.current) {
         audioRef.current.pause()
         setIsPlaying(false)
       }
+    }
+  }, [isOpen, audioUrl])
+
+  // Add timeout to prevent infinite loading - separate effect to avoid dependency loop
+  useEffect(() => {
+    if (isOpen && loading) {
+      const loadTimeout = setTimeout(() => {
+        console.log("Audio loading timeout reached")
+        setError("Audio is taking too long to load. Please check your internet connection and try again.")
+        setLoading(false)
+      }, 10000) // 10 second timeout
+      
+      return () => clearTimeout(loadTimeout)
     }
   }, [isOpen, loading])
 
