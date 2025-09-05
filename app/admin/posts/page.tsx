@@ -50,7 +50,7 @@ export default function PostsPage() {
     excerpt: "",
     content: "",
     category: "AI Stories",
-    content_type: "story" as "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products",
+    content_type: "story" as "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products" | "ai_tool",
     published: false,
     featured: false,
     slug: "",
@@ -80,6 +80,7 @@ export default function PostsPage() {
     { value: "story", label: "AI Story", icon: "📖" },
     { value: "news", label: "News Article", icon: "📢" },
     { value: "tool", label: "AI Tool Review", icon: "⚡" },
+    { value: "ai_tool", label: "AI Tool (Homepage)", icon: "🤖" },
     { value: "article", label: "Article", icon: "📝" },
     { value: "hero", label: "Hero Section", icon: "🎯" },
     { value: "featured_ai_fictions", label: "Featured AI Fictions", icon: "🎭" },
@@ -90,6 +91,7 @@ export default function PostsPage() {
     { key: "stories", label: "AI Stories", description: "AI stories and fiction content", icon: "📖", path: "/ai-stories" },
     { key: "news", label: "News & Articles", description: "News articles and general content", icon: "📢", path: "/news" },
     { key: "tools", label: "Best AI Tools", description: "AI tool reviews and recommendations", icon: "⚡", path: "/best-of-ai" },
+    { key: "best_ai_tools", label: "Homepage AI Tools", description: "AI tools displayed on homepage", icon: "🤖", path: "/" },
     { key: "products", label: "Digital Products", description: "Digital products and services", icon: "💎", path: "/products" },
     { key: "hero", label: "Hero Section", description: "Main homepage hero content", icon: "🎯", path: "/" },
     { key: "featured_collection", label: "Featured Collection", description: "Homepage featured collection section", icon: "⭐", path: "/" },
@@ -1032,7 +1034,7 @@ export default function PostsPage() {
                 <Label>Content Type (Auto-detected)</Label>
                 <Select
                   value={editorData.content_type}
-                  onValueChange={(value: "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products") =>
+                  onValueChange={(value: "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products" | "ai_tool") =>
                     setEditorData((prev) => ({ ...prev, content_type: value }))
                   }
                 >

@@ -75,6 +75,14 @@ export default function Page() {
     sectionName: 'tools' // Filter out posts hidden from tools section
   })
   
+  // Fetch AI tools specifically for homepage Best AI Tools section
+  const { posts: firebaseAiTools, loading: aiToolsLoading } = useFirebasePosts({
+    published: true,
+    contentType: 'ai_tool',
+    limit: 12, // Get more to have enough for display
+    sectionName: 'best_ai_tools' // Filter out posts hidden from best ai tools section
+  })
+  
   const { posts: aiTools, loading: toolsLoading } = useBlogPosts({ 
     section: 'best-ai-tools', 
     limit: 6 
@@ -873,21 +881,48 @@ THE END`
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {(() => {
-                  // Convert Firebase tools to tool format
-                  const firebaseToolsConverted = firebaseTools.map(post => ({
-                    title: post.title,
-                    description: post.excerpt || '',
-                    category: post.category || 'AI Tool',
-                    image: post.thumbnail_url || '/placeholder.svg?height=450&width=600',
-                    features: ['AI Powered', 'Easy to Use', 'Versatile'],
-                    featured: post.featured || false,
-                    date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
-                    firebasePost: post // Keep reference to original post for navigation
-                  }))
+                  // Prioritize Firebase AI tools, fallback to static and regular tools
+                  let toolsToShow: any[] = [];
                   
-                  // Combine Firebase and static tools, then take latest 6
-                  const allTools = [...firebaseToolsConverted, ...staticAiTools]
-                  return allTools.slice(0, 6)
+                  if (!aiToolsLoading && firebaseAiTools && firebaseAiTools.length > 0) {
+                    // Use Firebase AI tools first
+                    const firebaseAiToolsConverted = firebaseAiTools.map(post => ({
+                      title: post.title,
+                      description: post.excerpt || '',
+                      category: post.category || 'AI Tool',
+                      image: post.thumbnail_url || '/placeholder.svg?height=450&width=600',
+                      features: post.tool_features || post.product_features || ['AI Powered', 'Easy to Use', 'Versatile'],
+                      featured: post.featured || false,
+                      date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
+                      firebasePost: post, // Keep reference to original post for navigation
+                      tool_url: post.tool_url
+                    }));
+                    toolsToShow = firebaseAiToolsConverted.slice(0, 6);
+                  }
+                  
+                  // If we don't have enough Firebase AI tools, supplement with regular Firebase tools
+                  if (toolsToShow.length < 6 && !firebaseToolsLoading && firebaseTools) {
+                    const firebaseToolsConverted = firebaseTools.map(post => ({
+                      title: post.title,
+                      description: post.excerpt || '',
+                      category: post.category || 'AI Tool',
+                      image: post.thumbnail_url || '/placeholder.svg?height=450&width=600',
+                      features: post.product_features || ['AI Powered', 'Easy to Use', 'Versatile'],
+                      featured: post.featured || false,
+                      date: post.created_at ? new Date(post.created_at.seconds * 1000).toLocaleDateString() : 'Recent',
+                      firebasePost: post // Keep reference to original post for navigation
+                    }));
+                    const remainingSlots = 6 - toolsToShow.length;
+                    toolsToShow = [...toolsToShow, ...firebaseToolsConverted.slice(0, remainingSlots)];
+                  }
+                  
+                  // Final fallback to static tools if still not enough
+                  if (toolsToShow.length < 6) {
+                    const remainingSlots = 6 - toolsToShow.length;
+                    toolsToShow = [...toolsToShow, ...staticAiTools.slice(0, remainingSlots)];
+                  }
+                  
+                  return toolsToShow.slice(0, 6);
                 })().map((tool, i) => (
                   <div
                     key={i}
@@ -935,18 +970,26 @@ THE END`
                             className="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg flex-1"
                             onClick={() => {
                               if (typeof window !== 'undefined') {
-                                if (i === 0) {
-                                  window.open("https://replit.com/refer/panappworld", "_blank")
-                                } else if (i === 1) {
-                                  window.open("https://chat.openai.com", "_blank")
-                                } else if (i === 2) {
-                                  window.open("https://midjourney.com", "_blank")
-                                } else if (i === 3) {
-                                  window.open("https://github.com/features/copilot", "_blank")
-                                } else if (i === 4) {
-                                  window.open("https://openai.com/dall-e-2", "_blank")
-                                } else if (i === 5) {
-                                  window.open("https://synthesia.io", "_blank")
+                                // Use tool_url from Firebase if available, otherwise fallback to hardcoded URLs
+                                if (tool.tool_url) {
+                                  window.open(tool.tool_url, "_blank")
+                                } else if (tool.firebasePost?.tool_url) {
+                                  window.open(tool.firebasePost.tool_url, "_blank")
+                                } else {
+                                  // Fallback to hardcoded URLs for static tools
+                                  if (i === 0) {
+                                    window.open("https://replit.com/refer/panappworld", "_blank")
+                                  } else if (i === 1) {
+                                    window.open("https://chat.openai.com", "_blank")
+                                  } else if (i === 2) {
+                                    window.open("https://midjourney.com", "_blank")
+                                  } else if (i === 3) {
+                                    window.open("https://github.com/features/copilot", "_blank")
+                                  } else if (i === 4) {
+                                    window.open("https://openai.com/dall-e-2", "_blank")
+                                  } else if (i === 5) {
+                                    window.open("https://synthesia.io", "_blank")
+                                  }
                                 }
                               }
                             }}
@@ -956,17 +999,26 @@ THE END`
                           <button
                             className="bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg flex-1"
                             onClick={() => {
-                              if (i === 0) {
+                              // For Firebase posts, navigate to the post page
+                              if (tool.firebasePost && tool.firebasePost.slug && typeof window !== 'undefined') {
+                                window.open(`/stories/${tool.firebasePost.slug}`, '_blank')
+                              } else if (i === 0) {
+                                // Special case for Replit
                                 setReplitModalOpen(true)
                               } else {
-                                // Create a simple info display instead of alert
+                                // Create a simple info display for static tools
                                 const toolInfo = `${tool.title}\n\n${tool.description}\n\nFeatures:\n${tool.features.join("\n• ")}`
                                 if (confirm(`${toolInfo}\n\nWould you like to visit their website?`) && typeof window !== 'undefined') {
-                                  if (i === 1) window.open("https://chat.openai.com", "_blank")
-                                  else if (i === 2) window.open("https://midjourney.com", "_blank")
-                                  else if (i === 3) window.open("https://github.com/features/copilot", "_blank")
-                                  else if (i === 4) window.open("https://openai.com/dall-e-2", "_blank")
-                                  else if (i === 5) window.open("https://synthesia.io", "_blank")
+                                  // Use tool_url if available, otherwise fallback to hardcoded
+                                  if (tool.tool_url) {
+                                    window.open(tool.tool_url, "_blank")
+                                  } else {
+                                    if (i === 1) window.open("https://chat.openai.com", "_blank")
+                                    else if (i === 2) window.open("https://midjourney.com", "_blank")
+                                    else if (i === 3) window.open("https://github.com/features/copilot", "_blank")
+                                    else if (i === 4) window.open("https://openai.com/dall-e-2", "_blank")
+                                    else if (i === 5) window.open("https://synthesia.io", "_blank")
+                                  }
                                 }
                               }
                             }}

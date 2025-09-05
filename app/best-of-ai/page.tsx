@@ -76,25 +76,33 @@ const tools = [
 export default function BestOfAI() {
   const [replitModalOpen, setReplitModalOpen] = useState(false)
   
-  // Fetch AI tools from Firebase
-  const { posts: firebaseTools, loading } = useFirebasePosts({ 
+  // Fetch AI tools from Firebase - prioritize ai_tool content type
+  const { posts: firebaseAiTools, loading: aiToolsLoading } = useFirebasePosts({ 
     published: true,
-    contentType: 'tool' // Only get AI tool reviews
+    contentType: 'ai_tool' // Get specific AI tools
   })
   
-  // Convert Firebase posts to tool format and combine with static data
-  const firebaseToolsConverted = firebaseTools.map(post => ({
+  // Also fetch regular tools as fallback
+  const { posts: firebaseTools, loading: toolsLoading } = useFirebasePosts({ 
+    published: true,
+    contentType: 'tool'
+  })
+  
+  // Combine and convert Firebase posts to tool format
+  const allFirebaseTools = [...(firebaseAiTools || []), ...(firebaseTools || [])]
+  const firebaseToolsConverted = allFirebaseTools.map(post => ({
     title: post.title,
     description: post.excerpt || '',
     category: post.category || 'AI Tool',
     image: post.thumbnail_url || '/placeholder.svg?height=450&width=600',
-    features: post.content_type === 'tool' ? ['AI Powered', 'Easy to Use', 'Versatile'] : ['Zero Setup', 'Real-time Collaboration', 'Instant Deployment'],
+    features: post.tool_features || post.product_features || ['AI Powered', 'Easy to Use', 'Versatile'],
     featured: post.featured || false,
-    firebasePost: post // Keep reference to original Firebase post
+    firebasePost: post, // Keep reference to original Firebase post
+    tool_url: post.tool_url
   }))
   
-  // Combine Firebase tools with static tools
-  const allTools = [...firebaseToolsConverted, ...tools]
+  // If we have Firebase tools, prioritize them, otherwise use static tools as fallback
+  const allTools = firebaseToolsConverted.length > 0 ? [...firebaseToolsConverted, ...tools] : tools
 
   return (
     <main className="flex flex-col items-center justify-start p-24">
@@ -124,7 +132,12 @@ export default function BestOfAI() {
                   <button
                     className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline flex-1"
                     onClick={() => {
-                      if (i === 0) {
+                      // Use tool_url from Firebase if available
+                      if (tool.tool_url) {
+                        window.open(tool.tool_url, "_blank")
+                      } else if (tool.firebasePost?.tool_url) {
+                        window.open(tool.firebasePost.tool_url, "_blank")
+                      } else if (i === 0) {
                         window.open("https://replit.com/refer/panappworld", "_blank")
                       } else {
                         alert(`"${tool.title}" will be available soon!`)
@@ -136,7 +149,10 @@ export default function BestOfAI() {
                   <button
                     className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline flex-1"
                     onClick={() => {
-                      if (i === 0) {
+                      // For Firebase posts, navigate to the post page
+                      if (tool.firebasePost && tool.firebasePost.slug) {
+                        window.open(`/stories/${tool.firebasePost.slug}`, '_blank')
+                      } else if (i === 0) {
                         setReplitModalOpen(true)
                       } else {
                         alert(`"${tool.title}" will be available soon!`)

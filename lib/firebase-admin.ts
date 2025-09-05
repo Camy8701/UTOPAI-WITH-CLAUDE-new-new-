@@ -27,7 +27,7 @@ export interface BlogPost {
   excerpt?: string
   slug: string
   category: string
-  content_type: 'story' | 'news' | 'tool' | 'article' | 'hero' | 'featured_ai_fictions' | 'digital_products'
+  content_type: 'story' | 'news' | 'tool' | 'article' | 'hero' | 'featured_ai_fictions' | 'digital_products' | 'ai_tool'
   published: boolean
   featured: boolean
   thumbnail_url?: string
@@ -46,6 +46,9 @@ export interface BlogPost {
   preview_url?: string
   buy_url?: string
   product_features?: string[]
+  // AI Tool-specific fields for ai_tool content_type
+  tool_url?: string
+  tool_features?: string[]
   published_at?: any
   hidden_from_sections?: string[] // Array of section names where this post should be hidden
 }
