@@ -82,6 +82,22 @@ export default function Page() {
     limit: 12, // Get more to have enough for display
     sectionName: 'best_ai_tools' // Filter out posts hidden from best ai tools section
   })
+
+  // Fetch carousel items
+  const { posts: firebaseCarouselItems, loading: carouselLoading } = useFirebasePosts({
+    published: true,
+    contentType: 'carousel_item',
+    limit: 6,
+    sectionName: 'featured_carousel'
+  })
+
+  // Fetch featured stories
+  const { posts: firebaseFeaturedStories, loading: featuredStoriesLoading } = useFirebasePosts({
+    published: true, 
+    contentType: 'featured_story',
+    limit: 8,
+    sectionName: 'featured_collection'
+  })
   
   const { posts: aiTools, loading: toolsLoading } = useBlogPosts({ 
     section: 'best-ai-tools', 
@@ -201,7 +217,8 @@ The age of Corporate control was ending. The age of human potential was just beg
 
 THE END`
 
-  const carouselImages: CarouselImage[] = [
+  // Static carousel fallback
+  const staticCarouselImages: CarouselImage[] = [
     { 
       src: "/images/carousel-1.webp", 
       alt: "utopai.blog and dystopai face split",
@@ -233,6 +250,24 @@ THE END`
       }
     },
   ]
+
+  // Dynamic carousel images from Firebase with static fallback
+  const carouselImages: CarouselImage[] = (() => {
+    if (!carouselLoading && firebaseCarouselItems && firebaseCarouselItems.length > 0) {
+      return firebaseCarouselItems.map(post => ({
+        src: post.thumbnail_url || "/images/carousel-1.webp",
+        alt: post.title,
+        story: {
+          id: post.id || "",
+          title: post.title,
+          slug: post.slug,
+          description: post.excerpt || post.content.substring(0, 150) + "...",
+          audio_url: post.audio_url
+        }
+      }))
+    }
+    return staticCarouselImages
+  })()
 
   useEffect(() => {
     setMounted(true)
@@ -626,10 +661,16 @@ THE END`
 
               <StaggeredGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" delay={0.2}>
                 {(() => {
-                  // Use Firebase posts for Featured Collection, fallback to static if needed
+                  // Use Firebase featured stories first, then regular stories, then static fallback
                   let postsToShow = featuredCollections.slice(0, 6); // Default fallback
                   
-                  if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
+                  // Check Firebase featured stories first
+                  if (!featuredStoriesLoading && firebaseFeaturedStories && firebaseFeaturedStories.length > 0) {
+                    postsToShow = firebaseFeaturedStories.slice(0, 6);
+                    console.log('Featured Collection showing:', firebaseFeaturedStories.length, 'Firebase featured stories');
+                  }
+                  // Fallback to regular Firebase stories if no featured stories
+                  else if (!storiesLoading && featuredStories && Array.isArray(featuredStories) && featuredStories.length > 0) {
                     // Filter and sort Firebase posts - get latest 6 published stories 
                     const latestStories = featuredStories
                       .filter(post => {
@@ -652,7 +693,7 @@ THE END`
                     
                     if (latestStories.length > 0) {
                       postsToShow = latestStories;
-                      console.log('Featured Collection showing:', latestStories.length, 'Firebase posts');
+                      console.log('Featured Collection showing:', latestStories.length, 'regular Firebase posts');
                     }
                   }
                   

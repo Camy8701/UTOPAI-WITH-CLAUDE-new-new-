@@ -50,7 +50,7 @@ export default function PostsPage() {
     excerpt: "",
     content: "",
     category: "AI Stories",
-    content_type: "story" as "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products" | "ai_tool",
+    content_type: "story" as "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products" | "ai_tool" | "carousel_item" | "featured_story" | "static_news",
     published: false,
     featured: false,
     slug: "",
@@ -81,6 +81,9 @@ export default function PostsPage() {
     { value: "news", label: "News Article", icon: "📢" },
     { value: "tool", label: "AI Tool Review", icon: "⚡" },
     { value: "ai_tool", label: "AI Tool (Homepage)", icon: "🤖" },
+    { value: "carousel_item", label: "Carousel Item", icon: "🎠" },
+    { value: "featured_story", label: "Featured Story", icon: "⭐" },
+    { value: "static_news", label: "Static News", icon: "📰" },
     { value: "article", label: "Article", icon: "📝" },
     { value: "hero", label: "Hero Section", icon: "🎯" },
     { value: "featured_ai_fictions", label: "Featured AI Fictions", icon: "🎭" },
@@ -1034,7 +1037,7 @@ export default function PostsPage() {
                 <Label>Content Type (Auto-detected)</Label>
                 <Select
                   value={editorData.content_type}
-                  onValueChange={(value: "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products" | "ai_tool") =>
+                  onValueChange={(value: "story" | "news" | "tool" | "article" | "hero" | "featured_ai_fictions" | "digital_products" | "ai_tool" | "carousel_item" | "featured_story" | "static_news") =>
                     setEditorData((prev) => ({ ...prev, content_type: value }))
                   }
                 >

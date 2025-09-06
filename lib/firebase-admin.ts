@@ -27,7 +27,7 @@ export interface BlogPost {
   excerpt?: string
   slug: string
   category: string
-  content_type: 'story' | 'news' | 'tool' | 'article' | 'hero' | 'featured_ai_fictions' | 'digital_products' | 'ai_tool'
+  content_type: 'story' | 'news' | 'tool' | 'article' | 'hero' | 'featured_ai_fictions' | 'digital_products' | 'ai_tool' | 'carousel_item' | 'featured_story' | 'static_news'
   published: boolean
   featured: boolean
   thumbnail_url?: string

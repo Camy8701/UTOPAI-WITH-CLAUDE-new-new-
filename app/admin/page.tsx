@@ -22,6 +22,7 @@ import {
   Plus,
   Calendar,
   Globe,
+  Edit3,
 } from "lucide-react"
 import { useFirebaseAuth } from "@/components/firebase-auth-provider"
 import { BlogPostsAdmin, CommentsAdmin, BlogPost, Comment } from "@/lib/firebase-admin"
@@ -244,7 +245,7 @@ export default function AdminPage() {
         {/* Quick Actions */}
         <div className="mb-8">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <Link href="/admin/posts">
               <Button className="w-full h-20 flex flex-col items-center justify-center space-y-2 bg-blue-600 hover:bg-blue-700">
                 <Plus className="h-6 w-6" />
@@ -275,6 +276,12 @@ export default function AdminPage() {
               <BarChart3 className="h-6 w-6" />
               <span>Refresh Data</span>
             </Button>
+            <Link href="/admin/sections">
+              <Button className="w-full h-20 flex flex-col items-center justify-center space-y-2 bg-indigo-600 hover:bg-indigo-700">
+                <Edit3 className="h-6 w-6" />
+                <span>Edit Sections</span>
+              </Button>
+            </Link>
           </div>
         </div>
 
