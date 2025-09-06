@@ -400,56 +400,6 @@ THE END`
       featured: true,
       date: getLondonDate(0), // Most recent
     },
-    {
-      title: "ChatGPT - Your AI Assistant",
-      description:
-        "Engage in natural language conversations with an AI that understands and responds contextually. Perfect for brainstorming, writing assistance, and learning new topics.",
-      category: "AI Chatbot",
-      image: "/placeholder.svg?height=450&width=600",
-      features: ["Natural Language", "Contextual Understanding", "Versatile Applications"],
-      featured: true,
-      date: getLondonDate(1),
-    },
-    {
-      title: "Midjourney - AI Image Generation",
-      description:
-        "Create stunning and unique images from text prompts. Explore your creativity and bring your imagination to life with AI-powered art generation.",
-      category: "AI Image Generation",
-      image: "/placeholder.svg?height=450&width=600",
-      features: ["Text-to-Image", "Creative Exploration", "High-Quality Output"],
-      featured: true,
-      date: getLondonDate(2),
-    },
-    {
-      title: "GitHub Copilot - Your AI Pair Programmer",
-      description:
-        "Write code more efficiently with AI-powered suggestions and autocompletion. Integrate seamlessly with your existing development environment and boost your productivity.",
-      category: "AI Code Assistant",
-      image: "/placeholder.svg?height=450&width=600",
-      features: ["Code Completion", "Contextual Suggestions", "Productivity Boost"],
-      featured: true,
-      date: getLondonDate(3),
-    },
-    {
-      title: "DALL-E 2 - Create Realistic Images and Art",
-      description:
-        "Generate original, realistic images and art from a text description. DALL-E 2 can create everything from photorealistic edits to original creative concepts.",
-      category: "AI Image Generation",
-      image: "/placeholder.svg?height=450&width=600",
-      features: ["Realistic Image Generation", "Art Creation", "Text-to-Image"],
-      featured: false,
-      date: getLondonDate(4),
-    },
-    {
-      title: "Synthesia - AI Video Generation",
-      description:
-        "Create professional-looking videos without the need for cameras, actors, or studios. Simply type in your script and let AI generate a video for you.",
-      category: "AI Video Generation",
-      image: "/placeholder.svg?height=450&width=600",
-      features: ["AI Video Creation", "No Actors Needed", "Professional Quality"],
-      featured: false,
-      date: getLondonDate(5),
-    },
   ]
 
   return (

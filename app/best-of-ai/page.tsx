@@ -6,6 +6,7 @@ import { useState } from "react"
 import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 import Link from "next/link"
 import { StoryActionButtons } from "@/components/story-action-buttons"
+import { Share2 } from "lucide-react"
 
 const tools = [
   {
@@ -16,60 +17,6 @@ const tools = [
     image: "/placeholder.svg?height=450&width=600",
     features: ["Zero Setup", "Real-time Collaboration", "Instant Deployment"],
     featured: true,
-  },
-  {
-    title: "ChatGPT - Your AI Assistant",
-    description:
-      "Engage in natural language conversations with an AI that understands and responds contextually. Perfect for brainstorming, writing assistance, and learning new topics.",
-    category: "AI Chatbot",
-    image: "/placeholder.svg?height=450&width=600",
-    features: ["Natural Language", "Contextual Understanding", "Versatile Applications"],
-    featured: true,
-  },
-  {
-    title: "Midjourney - AI Image Generation",
-    description:
-      "Create stunning and unique images from text prompts. Explore your creativity and bring your imagination to life with AI-powered art generation.",
-    category: "AI Image Generation",
-    image: "/placeholder.svg?height=450&width=600",
-    features: ["Text-to-Image", "Creative Exploration", "High-Quality Output"],
-    featured: true,
-  },
-  {
-    title: "GitHub Copilot - Your AI Pair Programmer",
-    description:
-      "Write code more efficiently with AI-powered suggestions and autocompletion. Integrate seamlessly with your existing development environment and boost your productivity.",
-    category: "AI Code Assistant",
-    image: "/placeholder.svg?height=450&width=600",
-    features: ["Code Completion", "Contextual Suggestions", "Productivity Boost"],
-    featured: true,
-  },
-  {
-    title: "DALL-E 2 - Create Realistic Images and Art",
-    description:
-      "Generate original, realistic images and art from a text description. DALL-E 2 can create everything from photorealistic edits to original creative concepts.",
-    category: "AI Image Generation",
-    image: "/placeholder.svg?height=450&width=600",
-    features: ["Realistic Image Generation", "Art Creation", "Text-to-Image"],
-    featured: false,
-  },
-  {
-    title: "Synthesia - AI Video Generation",
-    description:
-      "Create professional-looking videos without the need for cameras, actors, or studios. Simply type in your script and let AI generate a video for you.",
-    category: "AI Video Generation",
-    image: "/placeholder.svg?height=450&width=600",
-    features: ["AI Video Creation", "No Actors Needed", "Professional Quality"],
-    featured: false,
-  },
-  {
-    title: "Jasper - AI Copywriting Assistant",
-    description:
-      "Write high-quality marketing copy, blog posts, and social media content with the help of AI. Jasper can help you overcome writer's block and create engaging content faster.",
-    category: "AI Copywriting",
-    image: "/placeholder.svg?height=450&width=600",
-    features: ["AI Copywriting", "Content Generation", "Marketing Copy"],
-    featured: false,
   },
 ]
 
@@ -110,19 +57,24 @@ export default function BestOfAI() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {allTools.map((tool, i) => (
           <div key={i} className="bg-white rounded-lg shadow-md overflow-hidden">
-            <Image
-              src={tool.image || "/placeholder.svg"}
-              alt={tool.title}
-              width={600}
-              height={450}
-              className="w-full h-48 object-cover"
-            />
-            <div className="p-4">
-              <h2 className="text-xl font-semibold mb-2">{tool.title}</h2>
-              <p className="text-gray-700 text-base mb-4">{tool.description}</p>
+            <div className="relative">
+              <Image
+                src={tool.image || "/placeholder.svg"}
+                alt={tool.title}
+                width={450}
+                height={300}
+                className="w-full h-48 object-cover"
+              />
+            </div>
+            <div className="p-6">
+              <h3 className="text-xl font-semibold mb-2">{tool.title}</h3>
+              <p className="text-gray-600 mb-4 text-sm">{tool.description}</p>
               <div className="flex flex-wrap gap-2 mb-4">
                 {tool.features.map((feature, index) => (
-                  <span key={index} className="bg-gray-200 rounded-full px-3 py-1 text-sm font-semibold text-gray-700">
+                  <span
+                    key={index}
+                    className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded"
+                  >
                     {feature}
                   </span>
                 ))}
@@ -175,13 +127,46 @@ export default function BestOfAI() {
                     size="sm"
                     className="w-full"
                   />
-                ) : null}
+                ) : (
+                  <div className="flex items-center justify-between text-gray-500 text-sm">
+                    <div className="flex items-center space-x-4">
+                      <button className="flex items-center space-x-1 hover:text-blue-600">
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                        </svg>
+                        <span>0</span>
+                      </button>
+                      
+                      <button className="flex items-center space-x-1 hover:text-blue-600">
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
+                        </svg>
+                        <span>0</span>
+                      </button>
+                      
+                      <button className="flex items-center space-x-1 hover:text-blue-600">
+                        <Share2 className="w-4 h-4" />
+                        <span>Share</span>
+                      </button>
+                      
+                      <button className="flex items-center space-x-1 hover:text-blue-600">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                        </svg>
+                        <span>Save</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         ))}
       </div>
-      <ReplitModal isOpen={replitModalOpen} onClose={() => setReplitModalOpen(false)} />
+      <ReplitModal 
+        isOpen={replitModalOpen} 
+        onClose={() => setReplitModalOpen(false)} 
+      />
     </main>
   )
 }
