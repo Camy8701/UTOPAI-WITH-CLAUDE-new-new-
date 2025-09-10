@@ -121,6 +121,7 @@ export default function SectionsManager() {
     content: "",
     category: "",
     thumbnail_url: "",
+    video_url: "",
     audio_url: "",
     tool_url: "",
     tool_features: [] as string[],
@@ -135,6 +136,7 @@ export default function SectionsManager() {
       content: "",
       category: "",
       thumbnail_url: "",
+      video_url: "",
       audio_url: "",
       tool_url: "",
       tool_features: [],
@@ -153,6 +155,7 @@ export default function SectionsManager() {
       content: post.content,
       category: post.category,
       thumbnail_url: post.thumbnail_url || "",
+      video_url: post.video_url || "",
       audio_url: post.audio_url || "",
       tool_url: post.tool_url || "",
       tool_features: post.tool_features || [],
@@ -176,10 +179,10 @@ export default function SectionsManager() {
       }
 
       if (editingPost && editingPost.id) {
-        await BlogPostsAdmin.updateBlogPost(editingPost.id, postData)
+        await BlogPostsAdmin.updatePost(editingPost.id, postData)
         toast.success("Item updated successfully!")
       } else {
-        await BlogPostsAdmin.createBlogPost(postData)
+        await BlogPostsAdmin.createPost(postData)
         toast.success("Item created successfully!")
       }
       
@@ -195,7 +198,7 @@ export default function SectionsManager() {
     if (!post.id || !confirm(`Are you sure you want to delete "${post.title}"?`)) return
 
     try {
-      await BlogPostsAdmin.deleteBlogPost(post.id)
+      await BlogPostsAdmin.deletePost(post.id)
       toast.success("Item deleted successfully!")
       refetch()
     } catch (error) {
@@ -451,6 +454,18 @@ export default function SectionsManager() {
                     onChange={(e) => setEditFormData(prev => ({ ...prev, thumbnail_url: e.target.value }))}
                     placeholder="/images/your-image.jpg"
                   />
+                </div>
+
+                <div>
+                  <Label>Video URL (Optional)</Label>
+                  <Input
+                    value={editFormData.video_url}
+                    onChange={(e) => setEditFormData(prev => ({ ...prev, video_url: e.target.value }))}
+                    placeholder="https://youtube.com/watch?v=... or direct video URL"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Supports YouTube, Vimeo, or direct video URLs. Video will show with play button over thumbnail.
+                  </p>
                 </div>
 
                 {sectionConfig?.contentType === "ai_tool" && (

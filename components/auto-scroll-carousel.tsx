@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { motion } from "framer-motion"
 import Image from "next/image"
+import VideoPlayer from "./video-player"
 
 interface CarouselImage {
   src: string
@@ -13,6 +14,7 @@ interface CarouselImage {
     slug?: string
     description: string
     audio_url?: string
+    video_url?: string
   }
 }
 
@@ -70,13 +72,24 @@ export default function AutoScrollCarousel({
             transition={{ duration: 0.3 }}
           >
             <div className="absolute inset-0 bg-black rounded-lg overflow-hidden m-[1px]">
-              <Image
-                src={image.src || "/placeholder.svg"}
-                alt={image.alt}
-                fill
-                className="object-cover"
-                sizes="(max-width: 768px) 100vw, 560px"
-              />
+              {image.story?.video_url ? (
+                <VideoPlayer
+                  videoUrl={image.story.video_url}
+                  thumbnailUrl={image.src}
+                  title={image.alt}
+                  className="w-full h-full"
+                  showPlayButton={true}
+                  aspectRatio="landscape"
+                />
+              ) : (
+                <Image
+                  src={image.src || "/placeholder.svg"}
+                  alt={image.alt}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 768px) 100vw, 560px"
+                />
+              )}
               {/* Gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               

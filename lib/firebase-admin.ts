@@ -31,6 +31,7 @@ export interface BlogPost {
   published: boolean
   featured: boolean
   thumbnail_url?: string
+  video_url?: string
   audio_url?: string
   author_id: string
   author_name?: string

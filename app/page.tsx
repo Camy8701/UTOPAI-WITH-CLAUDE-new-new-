@@ -15,6 +15,7 @@ import HeroSection from "@/components/hero-section"
 import AnimateInView from "@/components/animate-in-view"
 import StaggeredGrid from "@/components/staggered-grid"
 import AutoScrollCarousel from "@/components/auto-scroll-carousel"
+import VideoPlayer from "@/components/video-player"
 import AdBanner from "@/components/ad-banner"
 import QuizSelection from "@/components/quiz-selection"
 import PremiumCard from "@/components/premium-card"
@@ -262,7 +263,8 @@ THE END`
           title: post.title,
           slug: post.slug,
           description: post.excerpt || post.content.substring(0, 150) + "...",
-          audio_url: post.audio_url
+          audio_url: post.audio_url,
+          video_url: post.video_url
         }
       }))
     }
@@ -464,18 +466,29 @@ THE END`
               
               return (
                 <>
-                  <Image
-                    src={heroImage}
-                    alt={heroTitle}
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    priority
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
-                    onError={(e) => {
-                      console.warn('Image failed, using fallback');
-                      e.currentTarget.src = FALLBACK_IMAGE;
-                    }}
-                  />
+                  {heroPost && heroPost.video_url ? (
+                    <VideoPlayer
+                      videoUrl={heroPost.video_url}
+                      thumbnailUrl={heroImage}
+                      title={heroTitle}
+                      className="w-full h-full"
+                      showPlayButton={true}
+                      aspectRatio="landscape"
+                    />
+                  ) : (
+                    <Image
+                      src={heroImage}
+                      alt={heroTitle}
+                      fill
+                      className="object-cover transition-transform duration-700 group-hover:scale-105"
+                      priority
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw"
+                      onError={(e) => {
+                        console.warn('Image failed, using fallback');
+                        e.currentTarget.src = FALLBACK_IMAGE;
+                      }}
+                    />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
 
                   {/* Title Overlay */}
@@ -920,7 +933,16 @@ THE END`
                     className="bg-white rounded-lg shadow-md overflow-hidden dark:bg-gray-800 h-[500px] flex flex-col"
                   >
                     <div className="relative h-48 overflow-hidden">
-                      {tool.firebasePost?.thumbnail_url ? (
+                      {tool.firebasePost?.video_url ? (
+                        <VideoPlayer
+                          videoUrl={tool.firebasePost.video_url}
+                          thumbnailUrl={tool.firebasePost.thumbnail_url || undefined}
+                          title={tool.title}
+                          className="w-full h-full"
+                          showPlayButton={true}
+                          aspectRatio="landscape"
+                        />
+                      ) : tool.firebasePost?.thumbnail_url ? (
                         <Image
                           src={tool.firebasePost.thumbnail_url}
                           alt={tool.title}
