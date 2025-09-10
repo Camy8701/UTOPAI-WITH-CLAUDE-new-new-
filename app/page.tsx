@@ -466,9 +466,9 @@ THE END`
               
               return (
                 <>
-                  {heroPost && heroPost.video_url ? (
+                  {heroStory && heroStory.video_url ? (
                     <VideoPlayer
-                      videoUrl={heroPost.video_url}
+                      videoUrl={heroStory.video_url}
                       thumbnailUrl={heroImage}
                       title={heroTitle}
                       className="w-full h-full"
