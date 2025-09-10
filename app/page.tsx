@@ -27,6 +27,48 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
+// Helper function to check if URL is a video
+const isVideoUrl = (url: string | null): boolean => {
+  if (!url) return false
+  const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov', '.avi']
+  const lowerUrl = url.toLowerCase()
+  return videoExtensions.some(ext => lowerUrl.includes(ext)) || lowerUrl.includes('/videos/')
+}
+
+// Helper function to render media (image or video) for Featured Collections
+const renderCollectionMedia = (post: any) => {
+  const mediaUrl = post.thumbnail_url || post.image || "/images/hero-ai-cinema.webp"
+  const isVideo = isVideoUrl(mediaUrl)
+  
+  if (isVideo && mediaUrl !== "/images/hero-ai-cinema.webp") {
+    return (
+      <VideoPlayer
+        url={mediaUrl}
+        className="w-full h-full object-cover"
+        controls={false}
+        muted={true}
+        loop={true}
+        autoPlay={false}
+      />
+    )
+  }
+  
+  return (
+    <Image
+      src={mediaUrl}
+      alt={post.title}
+      width={600}
+      height={400}
+      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+      loading="lazy"
+      onError={(e) => {
+        console.warn('Thumbnail failed for:', post.title);
+        e.currentTarget.src = "/images/hero-ai-cinema.webp";
+      }}
+    />
+  )
+}
+
 // Lazy load heavy components
 
 // Loading component
@@ -703,18 +745,7 @@ THE END`
                     >
                       {/* Image section */}
                       <div className="relative overflow-hidden w-full h-64" style={{ aspectRatio: "3/2" }}>
-                        <Image
-                          src={post.thumbnail_url || post.image || "/images/hero-ai-cinema.webp"}
-                          alt={post.title}
-                          width={600}
-                          height={400}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                          loading="lazy"
-                          onError={(e) => {
-                            console.warn('Thumbnail failed for:', post.title);
-                            e.currentTarget.src = "/images/hero-ai-cinema.webp";
-                          }}
-                        />
+                        {renderCollectionMedia(post)}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                         
                         {/* Category badge */}

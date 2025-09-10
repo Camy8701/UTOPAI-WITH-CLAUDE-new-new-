@@ -12,6 +12,45 @@ import { useBlogPosts } from "@/hooks/use-blog-posts"
 import { useFirebasePosts } from "@/hooks/use-firebase-posts"
 import { useState, useEffect } from "react"
 import AudioPlayerModal from "@/components/audio-player-modal"
+import VideoPlayer from "@/components/video-player"
+
+// Helper function to check if URL is a video
+const isVideoUrl = (url: string | null): boolean => {
+  if (!url) return false
+  const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov', '.avi']
+  const lowerUrl = url.toLowerCase()
+  return videoExtensions.some(ext => lowerUrl.includes(ext)) || lowerUrl.includes('/videos/')
+}
+
+// Helper function to render media (image or video) for Collections
+const renderCollectionMedia = (story: any) => {
+  const mediaUrl = story.thumbnail_url || story.image || "/images/hero-ai-cinema.webp"
+  const isVideo = isVideoUrl(mediaUrl)
+  
+  if (isVideo && mediaUrl !== "/images/hero-ai-cinema.webp") {
+    return (
+      <VideoPlayer
+        url={mediaUrl}
+        className="w-full h-full object-cover"
+        controls={false}
+        muted={true}
+        loop={true}
+        autoPlay={false}
+      />
+    )
+  }
+  
+  return (
+    <Image
+      src={mediaUrl}
+      alt={story.title}
+      width={600}
+      height={400}
+      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+      loading="lazy"
+    />
+  )
+}
 
 // Use the same featured collections data as homepage
 const getLondonDate = (daysAgo = 0): string => {
@@ -290,14 +329,7 @@ export default function CollectionsPage() {
               >
                 {/* Image section */}
                 <div className="relative overflow-hidden w-full h-64">
-                  <Image
-                    src={(story as any).thumbnail_url || (story as any).image || "/images/hero-ai-cinema.webp"}
-                    alt={story.title}
-                    width={600}
-                    height={400}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    loading="lazy"
-                  />
+                  {renderCollectionMedia(story)}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                   {story.featured && (
                     <div className="absolute top-2 left-2 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded">
