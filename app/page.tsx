@@ -444,6 +444,13 @@ THE END`
                   );
                   
                   console.log('Hero post found:', heroPost ? heroPost.title : 'None');
+                  if (heroPost) {
+                    console.log('Hero post data:', {
+                      thumbnail_url: heroPost.thumbnail_url,
+                      video_url: heroPost.video_url,
+                      content_type: heroPost.content_type
+                    });
+                  }
                   
                   if (heroPost) {
                     // Only update if valid data exists
