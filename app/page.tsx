@@ -43,12 +43,12 @@ const renderCollectionMedia = (post: any) => {
   if (isVideo && mediaUrl !== "/images/hero-ai-cinema.webp") {
     return (
       <VideoPlayer
-        url={mediaUrl}
+        videoUrl={mediaUrl}
         className="w-full h-full object-cover"
         controls={false}
         muted={true}
-        loop={true}
-        autoPlay={false}
+        autoplay={false}
+        showPlayButton={true}
       />
     )
   }
@@ -520,16 +520,9 @@ THE END`
                     const videoUrl = heroStory?.video_url;
                     const thumbnailUrl = heroStory?.thumbnail_url;
                     
-                    // Determine if we have a video to display
-                    const hasVideo = !!(videoUrl || (thumbnailUrl && (
-                      thumbnailUrl.includes('/videos/') || 
-                      thumbnailUrl.match(/\.(mp4|webm|ogg|mov)(\?.*)?$/i)
-                    )));
-                    
-                    const finalVideoUrl = videoUrl || (thumbnailUrl && (
-                      thumbnailUrl.includes('/videos/') || 
-                      thumbnailUrl.match(/\.(mp4|webm|ogg|mov)(\?.*)?$/i)
-                    ) ? thumbnailUrl : null);
+                    // Use the same video detection logic as other sections
+                    const hasVideo = videoUrl || isVideoUrl(thumbnailUrl);
+                    const finalVideoUrl = videoUrl || (isVideoUrl(thumbnailUrl) ? thumbnailUrl : null);
                     
                     console.log('🎥 Hero video check details:', {
                       hasVideo,

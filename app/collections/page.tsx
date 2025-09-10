@@ -30,12 +30,12 @@ const renderCollectionMedia = (story: any) => {
   if (isVideo && mediaUrl !== "/images/hero-ai-cinema.webp") {
     return (
       <VideoPlayer
-        url={mediaUrl}
+        videoUrl={mediaUrl}
         className="w-full h-full object-cover"
         controls={false}
         muted={true}
-        loop={true}
-        autoPlay={false}
+        autoplay={false}
+        showPlayButton={true}
       />
     )
   }
