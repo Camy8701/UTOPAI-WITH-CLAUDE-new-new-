@@ -479,18 +479,25 @@ THE END`
                     const thumbnailUrl = heroStory?.thumbnail_url;
                     
                     // Determine if we have a video to display
-                    const hasVideo = videoUrl || (thumbnailUrl && (
+                    const hasVideo = !!(videoUrl || (thumbnailUrl && (
                       thumbnailUrl.includes('/videos/') || 
                       thumbnailUrl.match(/\.(mp4|webm|ogg|mov)(\?.*)?$/i)
-                    ));
+                    )));
                     
-                    const finalVideoUrl = videoUrl || (hasVideo ? thumbnailUrl : null);
+                    const finalVideoUrl = videoUrl || (thumbnailUrl && (
+                      thumbnailUrl.includes('/videos/') || 
+                      thumbnailUrl.match(/\.(mp4|webm|ogg|mov)(\?.*)?$/i)
+                    ) ? thumbnailUrl : null);
                     
-                    console.log('Hero video check:', {
+                    console.log('🎥 Hero video check details:', {
                       hasVideo,
                       videoUrl,
                       thumbnailUrl,
-                      finalVideoUrl
+                      finalVideoUrl,
+                      'heroStory_video_url': heroStory?.video_url,
+                      'heroStory_thumbnail_url': heroStory?.thumbnail_url,
+                      'videoUrl_type': typeof videoUrl,
+                      'thumbnailUrl_type': typeof thumbnailUrl
                     });
                     
                     return hasVideo && finalVideoUrl ? (
