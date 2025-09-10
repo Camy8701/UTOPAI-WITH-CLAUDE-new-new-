@@ -286,21 +286,35 @@ export default function PostsPage() {
       const slug = editorData.slug.trim() || generateSlug(editorData.title)
 
       let thumbnailUrl = ""
+      let videoUrl = ""
       let audioUrl = ""
 
-      // Upload thumbnail if provided
+      // Upload media file (image or video) if provided
       if (editorData.thumbnailFile) {
         try {
-          console.log('Uploading thumbnail...', editorData.thumbnailFile.name, editorData.thumbnailFile.size, 'bytes')
-          thumbnailUrl = await uploadFile(editorData.thumbnailFile, 'thumbnails', user.uid)
-          console.log('Thumbnail uploaded successfully:', thumbnailUrl)
-          toast.success('Thumbnail uploaded successfully!')
+          const isVideo = editorData.thumbnailFile.type.startsWith('video/')
+          const folder = isVideo ? 'videos' : 'thumbnails'
+          const mediaType = isVideo ? 'Video' : 'Thumbnail'
+          
+          console.log(`Uploading ${mediaType.toLowerCase()}...`, editorData.thumbnailFile.name, editorData.thumbnailFile.size, 'bytes')
+          const uploadedUrl = await uploadFile(editorData.thumbnailFile, folder, user.uid)
+          
+          if (isVideo) {
+            videoUrl = uploadedUrl
+            console.log('Video uploaded successfully:', videoUrl)
+            toast.success('Video uploaded successfully!')
+          } else {
+            thumbnailUrl = uploadedUrl
+            console.log('Thumbnail uploaded successfully:', thumbnailUrl)
+            toast.success('Thumbnail uploaded successfully!')
+          }
         } catch (error) {
-          console.error('Thumbnail upload failed:', error)
+          console.error('Media upload failed:', error)
           console.error('Full error:', error)
           const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-          toast.error(`Thumbnail upload failed: ${errorMessage}`)
-          // Continue with post creation even if thumbnail upload fails
+          const mediaType = editorData.thumbnailFile.type.startsWith('video/') ? 'Video' : 'Thumbnail'
+          toast.error(`${mediaType} upload failed: ${errorMessage}`)
+          // Continue with post creation even if media upload fails
         }
       }
 
@@ -336,7 +350,7 @@ export default function PostsPage() {
         author_name: user.displayName || user.email || 'Admin',
         tags: editorData.tags,
         thumbnail_url: thumbnailUrl || editingPost?.thumbnail_url,
-        video_url: editorData.video_url.trim() || editingPost?.video_url || undefined,
+        video_url: videoUrl || editorData.video_url.trim() || editingPost?.video_url || undefined,
         audio_url: audioUrl || editingPost?.audio_url,
         hidden_from_sections: hiddenFromSections, // Convert sections to hidden format
         // Product-specific fields (only include if content_type is digital_products and values exist)
@@ -835,11 +849,11 @@ export default function PostsPage() {
               {/* Media Upload */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="thumbnailFile">Thumbnail Image</Label>
+                  <Label htmlFor="thumbnailFile">Media File (Image or Video)</Label>
                   <Input
                     id="thumbnailFile"
                     type="file"
-                    accept="image/*"
+                    accept="image/*,video/*"
                     onChange={(e) => {
                       const file = e.target.files?.[0] || null
                       setEditorData((prev) => ({ ...prev, thumbnailFile: file }))
@@ -847,10 +861,24 @@ export default function PostsPage() {
                   />
                   {editorData.thumbnailFile && (
                     <p className="text-sm text-green-600 mt-1">
-                      <ImageIcon className="inline h-3 w-3 mr-1" />
-                      {editorData.thumbnailFile.name}
+                      {editorData.thumbnailFile.type.startsWith('video/') ? (
+                        <>
+                          <svg className="inline h-3 w-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm3 2h6v4l2-2v6l-2-2v4H7V5z" clipRule="evenodd" />
+                          </svg>
+                          Video: {editorData.thumbnailFile.name}
+                        </>
+                      ) : (
+                        <>
+                          <ImageIcon className="inline h-3 w-3 mr-1" />
+                          Image: {editorData.thumbnailFile.name}
+                        </>
+                      )}
                     </p>
                   )}
+                  <p className="text-xs text-gray-500 mt-1">
+                    Select an image for thumbnail or a video for direct video display
+                  </p>
                 </div>
 
                 <div>
