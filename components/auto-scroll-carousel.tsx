@@ -38,8 +38,36 @@ export default function AutoScrollCarousel({
   const [width, setWidth] = useState(0)
 
   useEffect(() => {
-    // Duplicate the images to create a seamless loop
-    setDuplicatedImages([...images, ...images, ...images])
+    // Ensure we have at least 3 unique items for proper carousel display
+    let carouselItems = [...images];
+    
+    // If we have fewer than 3 items, pad with additional unique items or fallbacks
+    while (carouselItems.length < 3) {
+      if (images.length > 0) {
+        // If we have items but not enough, cycle through them with unique keys
+        const originalLength = images.length;
+        const nextIndex = carouselItems.length % originalLength;
+        carouselItems.push({
+          ...images[nextIndex],
+          // Make each item unique by adding a suffix to avoid key conflicts
+          alt: `${images[nextIndex].alt} (${Math.floor(carouselItems.length / originalLength) + 1})`
+        });
+      } else {
+        // If no items at all, add fallback items
+        carouselItems.push({
+          src: "/images/carousel-1.webp",
+          alt: `Fallback Carousel Item ${carouselItems.length + 1}`,
+          story: {
+            id: `fallback-${carouselItems.length}`,
+            title: "Featured AI Fiction",
+            description: "Discover amazing AI-generated stories and narratives.",
+          }
+        });
+      }
+    }
+    
+    // Now duplicate for seamless scrolling
+    setDuplicatedImages([...carouselItems, ...carouselItems, ...carouselItems])
   }, [images])
 
   useEffect(() => {

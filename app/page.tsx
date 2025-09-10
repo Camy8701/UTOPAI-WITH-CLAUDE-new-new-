@@ -473,16 +473,36 @@ THE END`
               
               return (
                 <>
-                  {heroStory && heroStory.video_url ? (
-                    <VideoPlayer
-                      videoUrl={heroStory.video_url}
-                      thumbnailUrl={heroImage}
-                      title={heroTitle}
-                      className="w-full h-full"
-                      showPlayButton={true}
-                      aspectRatio="landscape"
-                    />
-                  ) : (
+                  {(() => {
+                    // Check for video URL first, then check if thumbnail_url is a video file
+                    const videoUrl = heroStory?.video_url;
+                    const thumbnailUrl = heroStory?.thumbnail_url;
+                    
+                    // Determine if we have a video to display
+                    const hasVideo = videoUrl || (thumbnailUrl && (
+                      thumbnailUrl.includes('/videos/') || 
+                      thumbnailUrl.match(/\.(mp4|webm|ogg|mov)(\?.*)?$/i)
+                    ));
+                    
+                    const finalVideoUrl = videoUrl || (hasVideo ? thumbnailUrl : null);
+                    
+                    console.log('Hero video check:', {
+                      hasVideo,
+                      videoUrl,
+                      thumbnailUrl,
+                      finalVideoUrl
+                    });
+                    
+                    return hasVideo && finalVideoUrl ? (
+                      <VideoPlayer
+                        videoUrl={finalVideoUrl}
+                        thumbnailUrl={!videoUrl && hasVideo ? undefined : heroImage} // Use video as thumbnail if no separate thumbnail
+                        title={heroTitle}
+                        className="w-full h-full"
+                        showPlayButton={true}
+                        aspectRatio="landscape"
+                      />
+                    ) : (
                     <Image
                       src={heroImage}
                       alt={heroTitle}
@@ -495,7 +515,8 @@ THE END`
                         e.currentTarget.src = FALLBACK_IMAGE;
                       }}
                     />
-                  )}
+                    );
+                  })()}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
 
                   {/* Title Overlay */}
