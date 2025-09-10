@@ -1102,6 +1102,13 @@ export default function PostsPage() {
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Content type for categorization and compatibility
                 </p>
+                {editorData.video_url && (
+                  <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-md">
+                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                      💡 <strong>Tip:</strong> To show your video in the homepage hero section, select "🎯 Hero Section" as content type.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div>
