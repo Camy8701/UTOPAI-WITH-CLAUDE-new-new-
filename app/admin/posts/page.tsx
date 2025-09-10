@@ -57,6 +57,7 @@ export default function PostsPage() {
     tags: [] as string[],
     tagInput: "",
     thumbnailFile: null as File | null,
+    video_url: "",
     audioFile: null as File | null,
     // Product-specific fields
     price: "",
@@ -225,6 +226,7 @@ export default function PostsPage() {
       tags: [],
       tagInput: "",
       thumbnailFile: null,
+      video_url: "",
       audioFile: null,
       // Product-specific fields
       price: "",
@@ -252,6 +254,7 @@ export default function PostsPage() {
       tags: post.tags || [],
       tagInput: "",
       thumbnailFile: null,
+      video_url: post.video_url || "",
       audioFile: null,
       // Product-specific fields
       price: post.price || "",
@@ -333,6 +336,7 @@ export default function PostsPage() {
         author_name: user.displayName || user.email || 'Admin',
         tags: editorData.tags,
         thumbnail_url: thumbnailUrl || editingPost?.thumbnail_url,
+        video_url: editorData.video_url.trim() || editingPost?.video_url || undefined,
         audio_url: audioUrl || editingPost?.audio_url,
         hidden_from_sections: hiddenFromSections, // Convert sections to hidden format
         // Product-specific fields (only include if content_type is digital_products and values exist)
@@ -867,6 +871,21 @@ export default function PostsPage() {
                     </p>
                   )}
                 </div>
+              </div>
+
+              {/* Video URL */}
+              <div>
+                <Label htmlFor="videoUrl">Video URL (Optional)</Label>
+                <Input
+                  id="videoUrl"
+                  type="url"
+                  value={editorData.video_url}
+                  onChange={(e) => setEditorData((prev) => ({ ...prev, video_url: e.target.value }))}
+                  placeholder="https://youtube.com/watch?v=... or direct video URL"
+                />
+                <p className="text-sm text-gray-500 mt-1">
+                  Supports YouTube, Vimeo, or direct video URLs. Video will show with play button over thumbnail.
+                </p>
               </div>
 
               {/* Tags */}
